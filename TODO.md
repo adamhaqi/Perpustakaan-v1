@@ -5,7 +5,8 @@
 - [x] Filter Kategori menggunakan kode DDC dan nama bidang: 000 Karya Umum, 100 Filsafat dan Psikologi, 200 Agama, 300 Ilmu-Ilmu Sosial, 400 Bahasa, 500 Ilmu Pengetahuan Alam dan Matematika, 600 Teknologi dan Ilmu-Ilmu Terapan, 700 Seni/Hiburan/Olahraga, 800 Sastra, dan 900 Geografi dan Sejarah.
 - [x] Tombol di kanan atas website publik diberi label Masuk.
 - [x] Login menggunakan satu dropdown untuk memilih Administrator, Pustakawan, Guru, atau Murid.
-- [x] Setiap role dapat login dan diarahkan ke dashboard serta menu sesuai perannya.
+- [x] Setiap role dapat login dan diarahkan ke area sesuai perannya.
+- [x] Setelah login, Murid melihat tampilan publik Pustaka Cilik dengan menu Daftar pinjam buku dan Denda di header.
 
 ## Dashboard dan pengingat
 - [x] Dashboard Administrator menghilangkan tombol Tambah Buku.
