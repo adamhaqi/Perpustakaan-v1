@@ -205,9 +205,9 @@ export const roleLabels: Record<UserRole, string> = {
 
 export function getRoleFromQuery(): UserRole {
   const value = new URLSearchParams(window.location.search).get("role");
-  if (value === "pustakawan" || value === "guru" || value === "murid") return value;
+  if (value === "administrator" || value === "pustakawan" || value === "guru" || value === "murid") return value;
   const savedRole = window.localStorage.getItem("pustaka-cilik-role");
-  return savedRole === "pustakawan" || savedRole === "guru" || savedRole === "murid" ? savedRole : "administrator";
+  return savedRole === "administrator" || savedRole === "pustakawan" || savedRole === "guru" || savedRole === "murid" ? savedRole : "administrator";
 }
 
 const categories = [

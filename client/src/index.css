@@ -251,3 +251,12 @@ h1 em, h2 em { font-style: normal; color: var(--coral); }
 .visits-table td { color: var(--muted); }
 .visits-table td strong { color: var(--ink); }
 @media (max-width: 760px) { .visit-form-grid { grid-template-columns: 1fr; padding: 0 20px 22px; } .visit-form-grid .button { width: 100%; } .visits-table { min-width: 720px; } }
+
+
+/* Spacing Absen Kunjungan */
+.admin-content:has(.visit-record-panel) { padding-left: clamp(28px, 4vw, 64px); padding-right: clamp(28px, 4vw, 64px); }
+.visit-record-panel { margin-top: 4px; }
+.visits-panel { margin-top: 22px; }
+.visits-table th, .visits-table td { vertical-align: middle; }
+.visits-table th:last-child, .visits-table td:last-child { text-align: right; }
+@media (max-width: 760px) { .admin-content:has(.visit-record-panel) { padding-left: 18px; padding-right: 18px; } }

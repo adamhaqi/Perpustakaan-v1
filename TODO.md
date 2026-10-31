@@ -23,6 +23,8 @@
 - [x] Data contoh buku memiliki metadata penerbit, eksemplar, asal buku, dan kode DDC agar eksport serta filter dapat diperagakan.
 - [x] Data Anggota dapat menampilkan informasi sekilas anggota yang dipilih: Guru menampilkan nama, wali kelas, dan bidang guru; Siswa menampilkan nama dan kelas.
 - [x] Administrator dan Pustakawan memiliki menu Absen Kunjungan untuk mencatat pengunjung dan melihat log kunjungan harian.
+- [x] Kunjungan berstatus Di Dalam dapat diubah menjadi Selesai melalui tombol Absen Keluar; waktu keluar ikut tercatat.
+- [x] Margin dan padding halaman Absen Kunjungan dirapikan untuk desktop dan mobile.
 
 ## Peminjaman dan denda
 - [x] Tombol Catat Peminjaman dapat membuka dan menyimpan simulasi pencatatan peminjaman.
