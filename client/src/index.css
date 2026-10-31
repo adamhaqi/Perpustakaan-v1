@@ -166,3 +166,43 @@ h1 em, h2 em { font-style: normal; color: var(--coral); }
 .loan-action:hover { background: var(--coral); color: #fff; }
 .button:disabled { cursor: not-allowed; opacity: .58; transform: none; box-shadow: none; }
 @media (max-width: 680px) { .loan-action { font-size: 0; min-width: 31px; justify-content: center; padding: 0; }.loan-action svg { margin: 0; } }
+.ddc-filter-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 9px; }
+.ddc-filter-grid button { min-height: 30px; padding: 6px 5px; border: 1px solid var(--line); border-radius: 8px; background: #fffdf9; color: var(--muted); font: 800 10px 'Nunito'; cursor: pointer; }
+.ddc-filter-grid button:hover, .ddc-filter-grid button.selected { border-color: var(--coral); background: var(--peach); color: var(--coral); }
+.role-select-label { display: block; color: #777b7e; font: 800 11px 'Nunito'; }
+.role-select { width: 100%; min-height: 48px; margin-top: 8px; padding: 0 14px; border: 1px solid #eee5dd; border-radius: 11px; background: #fffdf9; color: var(--ink); font-weight: 700; }
+.reminder-item { text-decoration: none; color: inherit; cursor: pointer; }
+.member-row { cursor: pointer; transition: background .2s ease, box-shadow .2s ease; }
+.member-row:hover, .member-row.selected { background: #fff8f3; box-shadow: inset 3px 0 0 var(--coral); }
+.member-detail-card { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 12px 15px; align-items: start; margin-top: 18px; padding: 18px; border: 1px solid #f2ddd5; border-radius: 15px; background: #fffaf6; }
+.member-detail-card > button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: #fff; color: var(--muted); cursor: pointer; }
+.member-detail-card h2 { margin-top: 4px; font-size: 20px; }
+.member-detail-card p { margin-top: 3px; color: var(--muted); font-size: 12px; }
+.member-detail-facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding-top: 13px; border-top: 1px solid var(--line); }
+.member-detail-facts small, .account-setting-row label, .fine-setting-form label, .loan-record-grid label { display: block; color: var(--muted); font: 800 10px 'Nunito'; }
+.member-detail-facts strong { display: block; margin-top: 5px; font: 800 12px 'Nunito'; }
+.account-settings-list { display: grid; gap: 14px; }
+.account-setting-row { display: grid; grid-template-columns: 1.2fr 1.1fr 1.1fr auto; gap: 12px; align-items: end; padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: #fffdfa; }
+.account-setting-heading { display: flex; align-items: center; gap: 9px; min-width: 150px; }
+.account-setting-heading strong, .account-setting-heading span { display: block; }
+.account-setting-heading span { margin-top: 3px; color: var(--muted); font-size: 10px; }
+.account-setting-row input, .fine-setting-form input, .loan-record-grid input, .loan-record-grid select { width: 100%; min-height: 38px; margin-top: 6px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font-size: 12px; }
+.account-setting-actions { display: flex; gap: 6px; align-items: center; }
+.text-button { display: inline-flex; align-items: center; gap: 5px; padding: 8px 5px; background: transparent; color: var(--coral); font: 800 10px 'Nunito'; cursor: pointer; }
+.web-preview .brand-mark img { width: 27px; height: 27px; object-fit: contain; border-radius: 7px; }
+.loan-record-panel, .fine-settings-panel { margin-bottom: 17px; padding: 22px; }
+.loan-record-panel h2, .fine-settings-panel h2 { margin-top: 6px; font-size: 22px; }
+.loan-record-panel p, .fine-settings-panel p { margin-top: 6px; color: var(--muted); font-size: 12px; }
+.loan-record-grid { display: grid; grid-template-columns: 1.3fr 1.1fr .8fr; gap: 12px; margin: 18px 0; }
+.loan-record-panel .button { margin-top: 2px; }
+.fine-settings-panel { display: flex; align-items: end; justify-content: space-between; gap: 25px; }
+.fine-setting-form { display: flex; align-items: end; gap: 10px; min-width: 360px; }
+.suggestion-review-panel { padding: 10px 20px; }
+.suggestion-review-row { display: flex; align-items: center; gap: 14px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+.suggestion-review-row:last-of-type { border-bottom: 0; }
+.suggestion-review-row .suggestion-icon { flex: 0 0 40px; width: 40px; height: 40px; }
+.suggestion-review-row > div:nth-child(2) { flex: 1; }
+.suggestion-review-row strong, .suggestion-review-row span { display: block; }
+.suggestion-review-row span { margin-top: 4px; color: var(--muted); font-size: 11px; }
+@media (max-width: 880px) { .account-setting-row { grid-template-columns: 1fr 1fr; }.account-setting-heading { grid-column: 1 / -1; }.account-setting-actions { justify-content: flex-start; }.loan-record-grid { grid-template-columns: 1fr 1fr; }.fine-settings-panel { align-items: stretch; flex-direction: column; }.fine-setting-form { min-width: 0; } }
+@media (max-width: 680px) { .member-detail-facts { grid-template-columns: 1fr; }.account-setting-row, .loan-record-grid { grid-template-columns: 1fr; }.account-setting-actions { grid-column: 1; }.suggestion-review-row { align-items: flex-start; flex-wrap: wrap; }.suggestion-review-row > div:nth-child(2) { min-width: calc(100% - 55px); }.suggestion-review-row .outline-button { margin-left: 54px; }.fine-setting-form { align-items: stretch; flex-direction: column; } }

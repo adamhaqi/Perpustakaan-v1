@@ -25,6 +25,7 @@ function AppRoutes() {
       <Route path="/admin/login" component={AdminLoginPage} />
       <Route path="/admin/peminjaman" component={BorrowingsPage} />
       <Route path="/admin/aktivitas-murid" component={TeacherActivityPage} />
+      <Route path="/admin/usulan" component={StudentSuggestionsPage} />
       <Route path="/murid/usul-judul" component={StudentSuggestionsPage} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/admin/buku" component={AdminBooksPage} />
