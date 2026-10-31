@@ -206,3 +206,12 @@ h1 em, h2 em { font-style: normal; color: var(--coral); }
 .suggestion-review-row span { margin-top: 4px; color: var(--muted); font-size: 11px; }
 @media (max-width: 880px) { .account-setting-row { grid-template-columns: 1fr 1fr; }.account-setting-heading { grid-column: 1 / -1; }.account-setting-actions { justify-content: flex-start; }.loan-record-grid { grid-template-columns: 1fr 1fr; }.fine-settings-panel { align-items: stretch; flex-direction: column; }.fine-setting-form { min-width: 0; } }
 @media (max-width: 680px) { .member-detail-facts { grid-template-columns: 1fr; }.account-setting-row, .loan-record-grid { grid-template-columns: 1fr; }.account-setting-actions { grid-column: 1; }.suggestion-review-row { align-items: flex-start; flex-wrap: wrap; }.suggestion-review-row > div:nth-child(2) { min-width: calc(100% - 55px); }.suggestion-review-row .outline-button { margin-left: 54px; }.fine-setting-form { align-items: stretch; flex-direction: column; } }
+.ddc-category-list { display: grid; gap: 4px; margin-top: 8px; }
+.ddc-category-list button { display: grid; grid-template-columns: 36px 1fr auto; gap: 7px; align-items: center; width: 100%; padding: 8px 7px; border-radius: 8px; background: transparent; color: #7b8080; text-align: left; cursor: pointer; font-size: 10px; }
+.ddc-category-list button:hover, .ddc-category-list button.selected { background: var(--peach); color: var(--coral); }
+.ddc-category-list button > span { color: #8c9694; font: 900 10px 'Nunito'; }
+.ddc-category-list button strong { font: 700 10px 'DM Sans'; line-height: 1.2; }
+.ddc-category-list button small { color: #aaa; font-size: 9px; white-space: nowrap; }
+.ddc-category-list button.selected > span, .ddc-category-list button.selected small { color: var(--coral); }
+.books-toolbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+@media (max-width: 680px) { .books-toolbar-actions { width: 100%; margin-left: 0; }.books-toolbar-actions > * { flex: 1; justify-content: center; } }

@@ -2,7 +2,7 @@
 
 ## Filter, login, dan navigasi publik
 - [x] Filter koleksi sudah bisa digunakan berdasarkan kategori umum.
-- [x] Filter Kategori ditambah pilihan kode DDC 000, 100, 200, 300, 400, 500, 600, 700, 800, 900.
+- [x] Filter Kategori menggunakan kode DDC dan nama bidang: 000 Karya Umum, 100 Filsafat dan Psikologi, 200 Agama, 300 Ilmu-Ilmu Sosial, 400 Bahasa, 500 Ilmu Pengetahuan Alam dan Matematika, 600 Teknologi dan Ilmu-Ilmu Terapan, 700 Seni/Hiburan/Olahraga, 800 Sastra, dan 900 Geografi dan Sejarah.
 - [x] Tombol di kanan atas website publik diberi label Masuk.
 - [x] Login menggunakan satu dropdown untuk memilih Administrator, Pustakawan, Guru, atau Murid.
 - [x] Setiap role dapat login dan diarahkan ke dashboard serta menu sesuai perannya.
@@ -10,13 +10,14 @@
 ## Dashboard dan pengingat
 - [x] Dashboard Administrator menghilangkan tombol Tambah Buku.
 - [x] Dashboard Administrator menampilkan Total Judul Buku, Total Eksemplar, Anggota Aktif, dan Buku Favorit.
+- [x] Tanggal Dashboard mengikuti kalender perangkat secara otomatis.
 - [x] Card Pengembalian pada Pengingat membuka menu Peminjaman dan menampilkan data terkait.
 - [x] Card Buku Baru Menunggu membuka menu Daftar Usul Buku dan menampilkan data usulan.
 - [x] Card Pesan Anggota dihilangkan dari Pengingat.
 - [x] Tautan Lihat semua pada aktivitas Dashboard membuka menu Peminjaman.
 
 ## Buku dan anggota
-- [x] Menu Kelola Buku memiliki tombol eksport data dengan kolom Judul Buku, Penulis, Penerbit, Jumlah Eksemplar, Asal Buku, dan Tahun Terbit.
+- [x] Menu Kelola Buku memiliki tombol eksport data dengan kolom Judul Buku, Penulis, Penerbit, Jumlah Eksemplar, Asal Buku, dan Tahun Terbit; tombol berada di ujung kanan toolbar setelah pencarian dan filter status.
 - [x] Data contoh buku memiliki metadata penerbit, eksemplar, asal buku, dan kode DDC agar eksport serta filter dapat diperagakan.
 - [x] Data Anggota dapat menampilkan informasi sekilas anggota yang dipilih: Guru menampilkan nama, wali kelas, dan bidang guru; Siswa menampilkan nama dan kelas.
 
