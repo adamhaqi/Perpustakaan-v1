@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, KeyRound, Mail, Palette, Save, ShieldCheck, UserCog, Users, X } from "lucide-react";
+import { CalendarDays, Check, KeyRound, Mail, Palette, Save, ShieldCheck, UserCog, Users, X } from "lucide-react";
 import { Link } from "wouter";
 import { AdminShell, getRoleFromQuery, roleLabels, UserRole } from "./Home";
 
@@ -13,6 +13,31 @@ const members = [
 
 function Toast({ message, onClose }: { message: string; onClose: () => void }) {
   return <div className="toast"><Check size={18} /> {message}<button aria-label="Tutup notifikasi" onClick={onClose}><X size={15} /></button></div>;
+}
+
+
+const visitSeed = [
+  { time: "08.12", name: "Bima Saputra", role: "Siswa", className: "Kelas 6A", purpose: "Membaca", status: "Selesai" },
+  { time: "08.05", name: "Siti Aulia", role: "Guru", className: "Wali Kelas 3B", purpose: "Mendampingi kelas", status: "Di dalam" },
+  { time: "07.58", name: "Amel Rahma", role: "Siswa", className: "Kelas 3A", purpose: "Meminjam buku", status: "Di dalam" },
+  { time: "07.45", name: "Pak Dimas Pratama", role: "Wali Kelas", className: "Kelas 4B", purpose: "Mengantar siswa", status: "Selesai" },
+];
+
+export function AdminVisitsPage() {
+  const role = getRoleFromQuery();
+  const [visits, setVisits] = useState(visitSeed);
+  const [visitor, setVisitor] = useState("Bima Saputra");
+  const [purpose, setPurpose] = useState("Membaca");
+  const [message, setMessage] = useState("");
+  const today = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
+  const recordVisit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const newVisit = { time: new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date()), name: visitor, role: visitor === "Siti Aulia" ? "Guru" : "Siswa", className: visitor === "Siti Aulia" ? "Wali Kelas 3B" : "Kelas 6A", purpose, status: "Di dalam" };
+    setVisits((items) => [newVisit, ...items]);
+    setMessage(`Kunjungan ${visitor} berhasil dicatat.`);
+    window.setTimeout(() => setMessage(""), 2800);
+  };
+  return <AdminShell active="visits" role={role}><main className="admin-content"><div className="admin-page-title"><div><span className="section-kicker">Kehadiran perpustakaan</span><h1>Absen Kunjungan <span className="title-count">{visits.length}</span></h1><p>Catat siapa yang datang ke perpustakaan untuk mengetahui kebiasaan membaca dan aktivitas kunjungan.</p></div><span className="draft-chip"><span /> {today}</span></div><section className="member-stat-grid"><div className="member-mini-card peach-stat"><span>Total kunjungan hari ini</span><strong>{visits.length}</strong><small>tercatat sampai sekarang</small></div><div className="member-mini-card mint-stat"><span>Siswa berkunjung</span><strong>{visits.filter((visit) => visit.role === "Siswa").length}</strong><small>pembaca cilik</small></div><div className="member-mini-card blue-stat"><span>Sedang di dalam</span><strong>{visits.filter((visit) => visit.status === "Di dalam").length}</strong><small>belum absen keluar</small></div></section><section className="panel visit-record-panel"><div className="panel-heading"><div><span className="section-kicker">Catat kehadiran</span><h2>Absen kunjungan baru</h2></div><CalendarDays size={23} /></div><form className="visit-form-grid" onSubmit={recordVisit}><label>Nama pengunjung<select value={visitor} onChange={(event) => setVisitor(event.target.value)}><option>Bima Saputra</option><option>Amel Rahma</option><option>Siti Aulia</option><option>Pak Dimas Pratama</option></select></label><label>Keperluan<select value={purpose} onChange={(event) => setPurpose(event.target.value)}><option>Membaca</option><option>Meminjam buku</option><option>Mendampingi kelas</option><option>Mengantar siswa</option></select></label><button className="button button-coral" type="submit"><Check size={17} /> Catat kunjungan</button></form></section><section className="panel visits-panel"><div className="panel-heading"><div><span className="section-kicker">Log kunjungan</span><h2>Riwayat absen hari ini</h2></div><span className="draft-chip"><span /> Tersimpan di mockup</span></div><div className="table-wrap"><table className="visits-table"><thead><tr><th>Waktu</th><th>Nama pengunjung</th><th>Peran / kelas</th><th>Keperluan</th><th>Status</th></tr></thead><tbody>{visits.map((visit, index) => <tr key={`${visit.name}-${visit.time}-${index}`}><td>{visit.time}</td><td><strong>{visit.name}</strong></td><td>{visit.role} · {visit.className}</td><td>{visit.purpose}</td><td><span className={`table-status ${visit.status === "Di dalam" ? "borrowed" : "available"}`}><span />{visit.status}</span></td></tr>)}</tbody></table></div></section>{message && <div className="toast"><Check size={18} /> {message}</div>}</main></AdminShell>;
 }
 
 export function AdminMembersPage() {

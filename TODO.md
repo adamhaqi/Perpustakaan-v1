@@ -22,6 +22,7 @@
 - [x] Menu Kelola Buku memiliki tombol eksport data dengan kolom Judul Buku, Penulis, Penerbit, Jumlah Eksemplar, Asal Buku, dan Tahun Terbit; tombol berada di ujung kanan toolbar setelah pencarian dan filter status.
 - [x] Data contoh buku memiliki metadata penerbit, eksemplar, asal buku, dan kode DDC agar eksport serta filter dapat diperagakan.
 - [x] Data Anggota dapat menampilkan informasi sekilas anggota yang dipilih: Guru menampilkan nama, wali kelas, dan bidang guru; Siswa menampilkan nama dan kelas.
+- [x] Administrator dan Pustakawan memiliki menu Absen Kunjungan untuk mencatat pengunjung dan melihat log kunjungan harian.
 
 ## Peminjaman dan denda
 - [x] Tombol Catat Peminjaman dapat membuka dan menyimpan simulasi pencatatan peminjaman.

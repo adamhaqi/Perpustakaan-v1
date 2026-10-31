@@ -13,7 +13,7 @@ import {
   CollectionPage,
   HomePage,
 } from "./pages/Home";
-import { AdminHelpPage, AdminMembersPage, AdminSettingsPage, ForgotPasswordPage } from "./pages/AdminExtra";
+import { AdminHelpPage, AdminMembersPage, AdminSettingsPage, AdminVisitsPage, ForgotPasswordPage } from "./pages/AdminExtra";
 import { BorrowingsPage, StudentSuggestionsPage, StudentSuggestionsPublicPage, TeacherActivityPage } from "./pages/RolePages";
 
 function AppRoutes() {
@@ -32,6 +32,7 @@ function AppRoutes() {
       <Route path="/admin/buku/tambah">{() => <AdminBookForm />}</Route>
       <Route path="/admin/buku/:id/edit">{(params) => <AdminBookForm edit bookId={params.id} />}</Route>
       <Route path="/admin/anggota" component={AdminMembersPage} />
+      <Route path="/admin/kunjungan" component={AdminVisitsPage} />
       <Route path="/admin/pengaturan" component={AdminSettingsPage} />
       <Route path="/admin/bantuan">{() => <AdminHelpPage />}</Route>
       <Route path="/admin/lupa-password" component={ForgotPasswordPage} />
