@@ -13,6 +13,7 @@ import {
   CollectionPage,
   HomePage,
 } from "./pages/Home";
+import { AdminHelpPage, AdminMembersPage, AdminSettingsPage, ForgotPasswordPage } from "./pages/AdminExtra";
 
 function AppRoutes() {
   return (
@@ -25,6 +26,10 @@ function AppRoutes() {
       <Route path="/admin/buku" component={AdminBooksPage} />
       <Route path="/admin/buku/tambah">{() => <AdminBookForm />}</Route>
       <Route path="/admin/buku/:id/edit">{(params) => <AdminBookForm edit bookId={params.id} />}</Route>
+      <Route path="/admin/anggota" component={AdminMembersPage} />
+      <Route path="/admin/pengaturan" component={AdminSettingsPage} />
+      <Route path="/admin/bantuan">{() => <AdminHelpPage />}</Route>
+      <Route path="/admin/lupa-password" component={ForgotPasswordPage} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

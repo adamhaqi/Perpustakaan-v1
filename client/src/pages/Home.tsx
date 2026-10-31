@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookMarked,
   BookOpen,
+  KeyRound,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -40,7 +41,11 @@ export type Book = {
   title: string;
   author: string;
   category: string;
-  age: string;
+  classLevel: string;
+  publisher?: string;
+  copies?: number;
+  origin?: string;
+  ddcCode?: string;
   description: string;
   coverColor: string;
   coverAccent: string;
@@ -52,13 +57,13 @@ export type Book = {
   shelf: string;
 };
 
-const books: Book[] = [
+export const books: Book[] = [
   {
     id: "petualangan-kiko",
     title: "Petualangan Kiko di Hutan Pelangi",
     author: "Nadia Prameswari",
     category: "Cerita & Dongeng",
-    age: "7–9 tahun",
+    classLevel: "Kelas 1–3",
     description: "Kiko si kelinci kecil belajar bahwa keberanian tumbuh saat kita berani mencoba hal baru dan menolong teman.",
     coverColor: "#ff7f66",
     coverAccent: "#ffd166",
@@ -74,7 +79,7 @@ const books: Book[] = [
     title: "Sains Itu Seru!",
     author: "Bimo Aditya",
     category: "Sains & Alam",
-    age: "8–12 tahun",
+    classLevel: "Kelas 3–6",
     description: "Eksperimen sederhana dan fakta menakjubkan untuk menjawab rasa penasaran tentang dunia di sekitar kita.",
     coverColor: "#69c7ba",
     coverAccent: "#eef49e",
@@ -90,7 +95,7 @@ const books: Book[] = [
     title: "Atlas Dunia untuk Anak",
     author: "Raka Mahendra",
     category: "Pengetahuan",
-    age: "9–12 tahun",
+    classLevel: "Kelas 4–6",
     description: "Yuk keliling dunia! Temukan benua, hewan unik, makanan khas, dan budaya seru dari berbagai tempat.",
     coverColor: "#6d9fe8",
     coverAccent: "#f9c74f",
@@ -106,7 +111,7 @@ const books: Book[] = [
     title: "Piko Belajar Menabung",
     author: "Dewi Lestari",
     category: "Kehidupan Sehari-hari",
-    age: "6–8 tahun",
+    classLevel: "Kelas 1–2",
     description: "Cerita ringan tentang Piko yang belajar mengatur uang saku untuk membeli sesuatu yang ia impikan.",
     coverColor: "#b58de8",
     coverAccent: "#ffc3d8",
@@ -122,7 +127,7 @@ const books: Book[] = [
     title: "Bintang di Dalam Kantong",
     author: "Maya Rembulan",
     category: "Cerita & Dongeng",
-    age: "7–10 tahun",
+    classLevel: "Kelas 2–4",
     description: "Sebuah dongeng hangat tentang persahabatan, mimpi kecil, dan cahaya yang selalu bisa kita bagi.",
     coverColor: "#f2a65a",
     coverAccent: "#fff0a8",
@@ -138,7 +143,7 @@ const books: Book[] = [
     title: "Ensiklopedia Hewan Hebat",
     author: "Luna Kartika",
     category: "Sains & Alam",
-    age: "8–12 tahun",
+    classLevel: "Kelas 3–6",
     description: "Kenalan dengan hewan-hewan hebat dari darat, laut, dan udara lewat ilustrasi penuh warna.",
     coverColor: "#4db6ac",
     coverAccent: "#ffdf8a",
@@ -150,6 +155,19 @@ const books: Book[] = [
     shelf: "B-04",
   },
 ];
+
+const ddcRules = [
+  { keywords: ["sains", "hewan", "alam", "eksperimen"], code: "500" },
+  { keywords: ["atlas", "dunia", "peta", "ensiklopedia"], code: "900" },
+  { keywords: ["seni", "musik", "gambar"], code: "700" },
+  { keywords: ["menabung", "uang", "kehidupan"], code: "300" },
+  { keywords: ["cerita", "petualangan", "kiko", "bintang", "dongeng"], code: "800" },
+];
+
+function getDdcCode(title: string) {
+  const normalized = title.toLowerCase();
+  return ddcRules.find((rule) => rule.keywords.some((keyword) => normalized.includes(keyword)))?.code || "000";
+}
 
 const categories = [
   { label: "Cerita & Dongeng", icon: "📚", tone: "peach", count: "24 buku" },
@@ -230,7 +248,7 @@ function BookCard({ book }: { book: Book }) {
         <span className="eyebrow">{book.category}</span>
         <Link href={`/buku/${book.id}`}><h3>{book.title}</h3></Link>
         <p className="book-author">oleh {book.author}</p>
-        <div className="book-meta"><span><Star size={14} fill="currentColor" /> {book.rating}</span><span>{book.age}</span></div>
+        <div className="book-meta"><span><Star size={14} fill="currentColor" /> {book.rating}</span><span>{book.classLevel}</span></div>
       </div>
     </article>
   );
@@ -294,23 +312,25 @@ function CollectionPage() {
   const filteredBooks = useMemo(() => books.filter((book) => {
     const matchesQuery = !query || `${book.title} ${book.author} ${book.category}`.toLowerCase().includes(query.toLowerCase());
     const matchesCategory = selectedCategory === "Semua" || book.category === selectedCategory;
-    const matchesAge = selectedAge === "Semua usia" || book.age === selectedAge;
+    const matchesAge = selectedAge === "Semua usia" || book.classLevel === selectedAge;
     return matchesQuery && matchesCategory && matchesAge;
   }), [query, selectedCategory, selectedAge]);
   const resetFilters = () => { setQuery(""); setSelectedCategory("Semua"); setSelectedAge("Semua usia"); };
 
-  return <PublicShell><main className="collection-page"><div className="collection-hero"><div><span className="hero-kicker"><Sparkles size={15} /> Rak buku Pustaka Cilik</span><h1>Mau baca cerita <em>apa hari ini?</em></h1><p>Gunakan pencarian atau pilih kategori untuk menemukan buku yang pas buatmu.</p></div><div className="collection-illustration">📚<span>✦</span></div></div><div className="collection-toolbar"><SearchBox initial={query} onSearch={setQuery} /><button className="filter-button" onClick={() => setMobileFiltersOpen((open) => !open)} aria-expanded={mobileFiltersOpen}><SlidersHorizontal size={17} /> Filter <ChevronDown size={16} /></button></div><div className="collection-layout"><aside className={`filter-panel ${mobileFiltersOpen ? "mobile-open" : ""}`}><div className="filter-title"><strong>Temukan berdasarkan</strong><Settings2 size={17} /></div><div className="filter-group"><span className="filter-label">Kategori</span>{["Semua", ...categories.map((category) => category.label)].map((category) => <button key={category} onClick={() => setSelectedCategory(category)} className={selectedCategory === category ? "selected" : ""}><span>{category === "Semua" ? "✨" : categories.find((item) => item.label === category)?.icon}</span>{category}<small>{category === "Semua" ? books.length : books.filter((book) => book.category === category).length}</small></button>)}</div><div className="filter-group"><span className="filter-label">Usia pembaca</span>{["6–8 tahun", "7–10 tahun", "9–12 tahun"].map((age) => <label key={age}><input type="checkbox" checked={selectedAge === age} onChange={() => setSelectedAge(selectedAge === age ? "Semua usia" : age)} /> {age}</label>)}</div></aside><section className="collection-results"><div className="results-heading"><div><span className="section-kicker">Koleksi pilihan</span><h2>{query ? <>Hasil untuk <em>“{query}”</em></> : selectedAge !== "Semua usia" ? <>Buku untuk <em>{selectedAge}</em></> : "Semua buku"}</h2></div><span className="results-count">{filteredBooks.length} buku ditemukan</span></div>{filteredBooks.length ? <div className="book-grid">{filteredBooks.map((book) => <BookCard book={book} key={book.id} />)}</div> : <div className="empty-state"><span>🔎</span><h3>Hmm, bukunya belum ketemu.</h3><p>Coba kata kunci lain atau pilih kategori berbeda, ya!</p><button className="button button-coral" onClick={resetFilters}>Lihat semua buku</button></div>}</section></div></main></PublicShell>;
+  return <PublicShell><main className="collection-page"><div className="collection-hero"><div><span className="hero-kicker"><Sparkles size={15} /> Rak buku Pustaka Cilik</span><h1>Mau baca cerita <em>apa hari ini?</em></h1><p>Gunakan pencarian atau pilih kategori untuk menemukan buku yang pas buatmu.</p></div><div className="collection-illustration">📚<span>✦</span></div></div><div className="collection-toolbar"><SearchBox initial={query} onSearch={setQuery} /><button className="filter-button" onClick={() => setMobileFiltersOpen((open) => !open)} aria-expanded={mobileFiltersOpen}><SlidersHorizontal size={17} /> Filter <ChevronDown size={16} /></button></div><div className="collection-layout"><aside className={`filter-panel ${mobileFiltersOpen ? "mobile-open" : ""}`}><div className="filter-title"><strong>Temukan berdasarkan</strong><Settings2 size={17} /></div><div className="filter-group"><span className="filter-label">Kategori</span>{["Semua", ...categories.map((category) => category.label)].map((category) => <button key={category} onClick={() => setSelectedCategory(category)} className={selectedCategory === category ? "selected" : ""}><span>{category === "Semua" ? "✨" : categories.find((item) => item.label === category)?.icon}</span>{category}<small>{category === "Semua" ? books.length : books.filter((book) => book.category === category).length}</small></button>)}</div><div className="filter-group"><span className="filter-label">Usia pembaca</span>{["Kelas 1–2", "Kelas 2–4", "Kelas 4–6"].map((age) => <label key={age}><input type="checkbox" checked={selectedAge === age} onChange={() => setSelectedAge(selectedAge === age ? "Semua usia" : age)} /> {age}</label>)}</div></aside><section className="collection-results"><div className="results-heading"><div><span className="section-kicker">Koleksi pilihan</span><h2>{query ? <>Hasil untuk <em>“{query}”</em></> : selectedAge !== "Semua usia" ? <>Buku untuk <em>{selectedAge}</em></> : "Semua buku"}</h2></div><span className="results-count">{filteredBooks.length} buku ditemukan</span></div>{filteredBooks.length ? <div className="book-grid">{filteredBooks.map((book) => <BookCard book={book} key={book.id} />)}</div> : <div className="empty-state"><span>🔎</span><h3>Hmm, bukunya belum ketemu.</h3><p>Coba kata kunci lain atau pilih kategori berbeda, ya!</p><button className="button button-coral" onClick={resetFilters}>Lihat semua buku</button></div>}</section></div></main></PublicShell>;
 }
 
 function BookDetailPage({ id }: { id: string }) {
   const book = books.find((item) => item.id === id);
   if (!book) return <PublicShell><main className="detail-page"><div className="empty-state"><span>📚</span><h3>Buku yang kamu cari belum ada.</h3><p>Coba kembali ke koleksi dan pilih buku lain, ya!</p><Link href="/koleksi" className="button button-coral">Kembali ke koleksi <ArrowRight size={17} /></Link></div></main></PublicShell>;
-  return <PublicShell><main className="detail-page"><Link href="/koleksi" className="back-link"><ChevronLeft size={17} /> Kembali ke koleksi</Link><div className="detail-card"><div className="detail-cover"><Cover book={book} /></div><div className="detail-copy"><div className="detail-tags"><span className="eyebrow">{book.category}</span><span className={`availability ${book.status === "Tersedia" ? "available" : "borrowed"}`}><span /> {book.status}</span></div><h1>{book.title}</h1><p className="detail-author">oleh <strong>{book.author}</strong></p><div className="rating-line"><span><Star size={17} fill="currentColor" /> {book.rating}</span><span>·</span><span>{book.pages} halaman</span><span>·</span><span>Terbit {book.year}</span></div><p className="detail-description">{book.description}</p><div className="detail-facts"><div><span>👧</span><small>Usia</small><strong>{book.age}</strong></div><div><span>📍</span><small>Lokasi rak</small><strong>{book.shelf}</strong></div><div><span>💛</span><small>Disukai</small><strong>Banyak anak</strong></div></div><button className="button button-coral" onClick={() => alert(book.status === "Tersedia" ? "Contoh alur: buku ditandai untuk dibaca di perpustakaan." : "Buku ini sedang dipinjam. Coba pilih buku lain, ya!")}>{book.status === "Tersedia" ? "Tandai ingin membaca" : "Ingatkan saat tersedia"} <ArrowRight size={17} /></button></div></div><div className="detail-lower"><div><span className="section-kicker">Kamu mungkin suka</span><h2>Buku lain untuk dijelajahi</h2></div><Link href="/koleksi" className="text-link">Lihat semua <ArrowRight size={17} /></Link></div><div className="book-grid">{books.filter((item) => item.id !== book.id).slice(0, 3).map((item) => <BookCard book={item} key={item.id} />)}</div></main></PublicShell>;
+  return <PublicShell><main className="detail-page"><Link href="/koleksi" className="back-link"><ChevronLeft size={17} /> Kembali ke koleksi</Link><div className="detail-card"><div className="detail-cover"><Cover book={book} /></div><div className="detail-copy"><div className="detail-tags"><span className="eyebrow">{book.category}</span><span className={`availability ${book.status === "Tersedia" ? "available" : "borrowed"}`}><span /> {book.status}</span></div><h1>{book.title}</h1><p className="detail-author">oleh <strong>{book.author}</strong></p><div className="rating-line"><span><Star size={17} fill="currentColor" /> {book.rating}</span><span>·</span><span>{book.pages} halaman</span><span>·</span><span>Terbit {book.year}</span></div><p className="detail-description">{book.description}</p><div className="detail-facts"><div><span>👧</span><small>Kelas</small><strong>{book.classLevel}</strong></div><div><span>📍</span><small>Lokasi rak</small><strong>{book.shelf}</strong></div><div><span>💛</span><small>Disukai</small><strong>Banyak anak</strong></div></div><button className="button button-coral" onClick={() => alert(book.status === "Tersedia" ? "Contoh alur: buku ditandai untuk dibaca di perpustakaan." : "Buku ini sedang dipinjam. Coba pilih buku lain, ya!")}>{book.status === "Tersedia" ? "Tandai ingin membaca" : "Ingatkan saat tersedia"} <ArrowRight size={17} /></button></div></div><div className="detail-lower"><div><span className="section-kicker">Kamu mungkin suka</span><h2>Buku lain untuk dijelajahi</h2></div><Link href="/koleksi" className="text-link">Lihat semua <ArrowRight size={17} /></Link></div><div className="book-grid">{books.filter((item) => item.id !== book.id).slice(0, 3).map((item) => <BookCard book={item} key={item.id} />)}</div></main></PublicShell>;
 }
 
 function AdminShell({ children, active = "dashboard" }: { children: React.ReactNode; active?: string }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  return <div className="admin-shell"><aside className={`admin-sidebar ${sidebarOpen ? "open" : ""}`}><div className="admin-brand"><span className="brand-mark"><BookOpen size={21} /></span><span><strong>Pustaka</strong> Cilik<small>Ruang Admin</small></span><button onClick={() => setSidebarOpen(false)} className="close-sidebar"><X size={18} /></button></div><div className="admin-profile"><div className="avatar">NA</div><div><strong>Nina Andari</strong><small>Pustakawan</small></div><ChevronDown size={16} /></div><nav className="admin-nav"><span className="nav-label">Menu utama</span><Link href="/admin" className={active === "dashboard" ? "active" : ""}><LayoutDashboard size={18} /> Ringkasan</Link><Link href="/admin/buku" className={active === "books" ? "active" : ""}><Library size={18} /> Kelola Buku <span className="nav-badge">128</span></Link><a href="#anggota"><Users size={18} /> Data Anggota <span className="soon-tag">Soon</span></a><span className="nav-label nav-label-spaced">Lainnya</span><a href="#bantuan"><CircleHelp size={18} /> Pusat Bantuan</a><a href="#pengaturan"><Settings2 size={18} /> Pengaturan</a></nav><div className="sidebar-bottom"><div className="tip-card"><Sparkles size={18} /><strong>Tips hari ini</strong><p>“Buku adalah teman yang selalu punya waktu untuk kita.”</p></div><Link href="/" className="back-public"><ArrowRight size={17} /> Lihat website publik</Link></div></aside><div className="admin-main"><header className="admin-topbar"><button className="mobile-menu admin-menu" onClick={() => setSidebarOpen(true)}><Menu /></button><div className="admin-breadcrumb"><span>Ruang Admin</span><ChevronRight size={14} /><strong>{active === "books" ? "Kelola Buku" : active === "form" ? "Tambah Buku" : "Ringkasan"}</strong></div><div className="admin-top-actions"><button className="icon-button"><BellDot /></button><div className="admin-top-avatar">NA</div></div></header>{children}</div></div>;
+  const [, navigate] = useLocation();
+  const isActive = (item: string) => active === item ? "active" : "";
+  return <div className="admin-shell"><aside className={`admin-sidebar ${sidebarOpen ? "open" : ""}`}><div className="admin-brand"><span className="brand-mark"><BookOpen size={21} /></span><span><strong>Pustaka</strong> Cilik<small>Ruang Admin</small></span><button onClick={() => setSidebarOpen(false)} className="close-sidebar" aria-label="Tutup menu"><X size={18} /></button></div><div className="admin-profile"><div className="avatar">NA</div><div><strong>Nina Andari</strong><small>Administrator Sekolah</small></div><ChevronDown size={16} /></div><nav className="admin-nav"><span className="nav-label">Menu utama</span><Link href="/admin" className={isActive("dashboard")}><LayoutDashboard size={18} /> Ringkasan</Link><Link href="/admin/buku" className={isActive("books")}><Library size={18} /> Kelola Buku <span className="nav-badge">128</span></Link><Link href="/admin/anggota" className={isActive("members")}><Users size={18} /> Data Anggota <span className="nav-badge">256</span></Link><div className="admin-tool-links"><button onClick={() => alert("Mode mockup: impor data akan tersedia saat backend diaktifkan.")}><Upload size={17} /> Import data</button><Link href="/admin/pengaturan?tab=password"><KeyRound size={17} /> Password default</Link></div></nav><div className="sidebar-bottom"><div className="admin-bottom-nav"><span className="nav-label">Bantuan & sistem</span><Link href="/admin/bantuan" className={isActive("help")}><CircleHelp size={18} /> Pusat Bantuan</Link><Link href="/admin/pengaturan" className={isActive("settings")}><Settings2 size={18} /> Pengaturan</Link></div><div className="admin-divider" /><span className="admin-school-label">Administrator Sekolah</span><button className="logout-button" onClick={() => navigate("/admin/login")}><LogOut size={17} /> Logout</button><Link href="/" className="back-public"><ArrowRight size={17} /> Lihat website publik</Link></div></aside><div className="admin-main"><header className="admin-topbar"><button className="mobile-menu admin-menu" onClick={() => setSidebarOpen(true)} aria-label="Buka menu admin"><Menu /></button><div className="admin-breadcrumb"><span>Ruang Admin</span><ChevronRight size={14} /><strong>{active === "books" ? "Kelola Buku" : active === "form" ? "Tambah Buku" : active === "members" ? "Data Anggota" : active === "settings" ? "Pengaturan" : active === "help" ? "Pusat Bantuan" : "Ringkasan"}</strong></div><div className="admin-top-actions"><button className="icon-button" aria-label="Notifikasi"><BellDot /></button><div className="admin-top-avatar">NA</div></div></header>{children}</div></div>;
 }
 
 function BellDot() { return <span className="bell-dot"><span />⌁</span>; }
@@ -330,15 +350,19 @@ function AdminBooksPage() {
 
 function AdminBookForm({ edit = false, bookId }: { edit?: boolean; bookId?: string }) {
   const book = books.find((item) => item.id === bookId) || books[0];
+  const [title, setTitle] = useState(edit ? book.title : "");
   const [saved, setSaved] = useState(false);
-  return <AdminShell active="form"><main className="admin-content"><Link href="/admin/buku" className="back-link admin-back"><ChevronLeft size={17} /> Kembali ke daftar buku</Link><div className="admin-page-title form-title"><div><span className="section-kicker">Kelola koleksi</span><h1>{edit ? "Ubah informasi buku" : "Tambah buku baru"}</h1><p>{edit ? "Perbarui informasi buku agar selalu mudah ditemukan." : "Isi detail buku untuk menambahkannya ke koleksi Pustaka Cilik."}</p></div><span className="draft-chip"><span /> Mode mockup</span></div><section className="form-layout"><div className="panel form-panel"><div className="form-section-heading"><span className="form-step">01</span><div><h2>Identitas buku</h2><p>Informasi utama yang akan tampil di halaman buku.</p></div></div><div className="cover-upload"><div className="upload-preview"><Cover book={book} /></div><div><strong>Sampul buku</strong><p>Gunakan gambar JPG/PNG dengan ukuran maksimal 2 MB.</p><button className="outline-button" onClick={() => alert("Mode mockup: unggah sampul akan tersedia saat backend diaktifkan.")}><Upload size={15} /> Unggah sampul</button></div></div><div className="form-grid"><label>Judul buku<input defaultValue={edit ? book.title : ""} placeholder="Contoh: Petualangan di Kebun" /></label><label>Penulis<input defaultValue={edit ? book.author : ""} placeholder="Nama penulis" /></label><label>Kategori<select defaultValue={edit ? book.category : ""}><option value="">Pilih kategori</option><option>Cerita & Dongeng</option><option>Sains & Alam</option><option>Pengetahuan</option><option>Petualangan</option></select></label><label>Rentang usia<select defaultValue={edit ? book.age : ""}><option value="">Pilih usia</option><option>6–8 tahun</option><option>7–10 tahun</option><option>9–12 tahun</option></select></label><label>Lokasi rak<input defaultValue={edit ? book.shelf : ""} placeholder="Contoh: A-03" /></label><label>Tahun terbit<input defaultValue={edit ? book.year : ""} placeholder="2024" /></label></div><label className="full-label">Deskripsi buku<textarea defaultValue={edit ? book.description : ""} placeholder="Ceritakan isi buku secara singkat dan menarik..." rows={5} /></label></div><aside className="form-side"><div className="panel form-status-panel"><div className="form-section-heading"><span className="form-step">02</span><div><h2>Status buku</h2><p>Atur ketersediaan buku.</p></div></div><label className="radio-option selected"><input type="radio" name="status" defaultChecked /><span><Check size={14} /></span><div><strong>Tersedia</strong><small>Buku bisa dibaca atau dipinjam</small></div></label><label className="radio-option"><input type="radio" name="status" /><span><Check size={14} /></span><div><strong>Sedang dipinjam</strong><small>Buku sedang dibaca anggota</small></div></label></div><div className="save-card"><Sparkles size={19} /><strong>Siap disimpan?</strong><p>Perubahan ini masih berupa simulasi dan tidak akan mengubah data asli.</p><button className="button button-coral full-button" onClick={() => setSaved(true)}>{saved ? "Tersimpan di mockup ✓" : edit ? "Simpan perubahan" : "Tambahkan ke koleksi"}</button><Link href="/admin/buku" className="cancel-link">Batal</Link></div></aside></section></main></AdminShell>;
+  const ddcCode = getDdcCode(title);
+  const classOptions = ["Kelas 1", "Kelas 2", "Kelas 3", "Kelas 4", "Kelas 5", "Kelas 6", "Semua"];
+  return <AdminShell active="form"><main className="admin-content"><Link href="/admin/buku" className="back-link admin-back"><ChevronLeft size={17} /> Kembali ke daftar buku</Link><div className="admin-page-title form-title"><div><span className="section-kicker">Kelola koleksi</span><h1>{edit ? "Ubah informasi buku" : "Tambah buku baru"}</h1><p>{edit ? "Perbarui informasi buku agar selalu mudah ditemukan." : "Isi detail buku untuk menambahkannya ke koleksi Pustaka Cilik."}</p></div><span className="draft-chip"><span /> Mode mockup</span></div><section className="form-layout"><div className="panel form-panel"><div className="form-section-heading"><span className="form-step">01</span><div><h2>Identitas buku</h2><p>Informasi utama yang akan tampil di halaman buku.</p></div></div><div className="cover-upload"><div className="upload-preview"><Cover book={book} /></div><div><strong>Sampul buku</strong><p>Gunakan gambar JPG/PNG dengan ukuran maksimal 2 MB.</p><button className="outline-button" onClick={() => alert("Mode mockup: unggah sampul akan tersedia saat backend diaktifkan.")}><Upload size={15} /> Unggah sampul</button></div></div><div className="form-grid"><label>Judul buku<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Contoh: Petualangan di Kebun" /></label><label>Penulis<input defaultValue={edit ? book.author : ""} placeholder="Nama penulis" /></label><label>Kode DDC otomatis<input value={ddcCode} readOnly className="generated-input" /><small className="field-help">Dibuat otomatis dari kata kunci judul.</small></label><label>Untuk kelas<select defaultValue={edit ? book.classLevel : "Semua"}>{classOptions.map((item) => <option key={item}>{item}</option>)}</select></label><label>Penerbit<input defaultValue={edit ? book.publisher : ""} placeholder="Nama penerbit" /></label><label>Jumlah eksemplar<input type="number" defaultValue={edit ? book.copies : 1} min="1" placeholder="Contoh: 5" /></label><label>Asal buku<select defaultValue={edit ? book.origin : "Pembelian"}><option>Hibah</option><option>Pembelian</option><option>Sumbangan</option><option>Program sekolah</option></select></label><label>Lokasi rak<input defaultValue={edit ? book.shelf : ""} placeholder="Contoh: A-03" /></label><label>Tahun terbit<input defaultValue={edit ? book.year : ""} placeholder="2024" /></label></div><label className="full-label">Deskripsi buku<textarea defaultValue={edit ? book.description : ""} placeholder="Ceritakan isi buku secara singkat dan menarik..." rows={5} /></label></div><aside className="form-side"><div className="panel form-status-panel"><div className="form-section-heading"><span className="form-step">02</span><div><h2>Status buku</h2><p>Atur ketersediaan buku.</p></div></div><label className="radio-option selected"><input type="radio" name="status" defaultChecked /><span><Check size={14} /></span><div><strong>Tersedia</strong><small>Buku bisa dibaca atau dipinjam</small></div></label><label className="radio-option"><input type="radio" name="status" /><span><Check size={14} /></span><div><strong>Sedang dipinjam</strong><small>Buku sedang dibaca anggota</small></div></label></div><div className="save-card"><Sparkles size={19} /><strong>Siap disimpan?</strong><p>Perubahan ini masih berupa simulasi dan tidak akan mengubah data asli.</p><button className="button button-coral full-button" onClick={() => setSaved(true)}>{saved ? "Tersimpan di mockup ✓" : edit ? "Simpan perubahan" : "Tambahkan ke koleksi"}</button><Link href="/admin/buku" className="cancel-link">Batal</Link></div></aside></section></main></AdminShell>;
 }
 
 function AdminLoginPage() {
   const [, navigate] = useLocation();
   const [showPassword, setShowPassword] = useState(false);
-  return <div className="login-page"><div className="login-decoration login-circle-one" /><div className="login-decoration login-circle-two" /><div className="login-left"><Link href="/" className="brand login-brand"><span className="brand-mark"><BookOpen size={22} /></span><span><strong>Pustaka</strong> Cilik<small>Perpustakaan SD</small></span></Link><div className="login-message"><span className="section-kicker">Ruang khusus pustakawan</span><h1>Siap merawat<br /><em>cerita-cerita</em><br />kecil hari ini?</h1><p>Kelola koleksi buku Pustaka Cilik dengan mudah dari satu tempat.</p><div className="login-illustration"><span>📚</span><span>✨</span><span>🔑</span></div></div><div className="login-footer">© Pustaka Cilik · Mockup 2024</div></div><div className="login-right"><div className="login-card"><div className="login-card-heading"><span className="mobile-login-mark"><BookOpen size={20} /></span><h2>Masuk ke ruang admin</h2><p>Gunakan akun pustakawan untuk melanjutkan.</p></div><form onSubmit={(event) => { event.preventDefault(); navigate("/admin"); }}><label>Email atau nama pengguna<input type="text" defaultValue="nina@pustakacilik.id" /></label><label>Kata sandi<div className="password-field"><input type={showPassword ? "text" : "password"} defaultValue="pustakacilik" /><button type="button" onClick={() => setShowPassword((value) => !value)}>{showPassword ? "Sembunyikan" : "Lihat"}</button></div></label><div className="login-options"><label className="check-label"><input type="checkbox" defaultChecked /> Ingat saya</label><a href="#lupa">Lupa kata sandi?</a></div><button type="submit" className="button button-dark full-button"><LogIn size={17} /> Masuk ke dashboard</button></form><div className="demo-note"><Sparkles size={16} /><span><strong>Ini adalah mockup.</strong> Klik tombol masuk untuk melihat contoh dashboard admin.</span></div></div><Link href="/" className="back-public login-back"><ChevronLeft size={17} /> Kembali ke website publik</Link></div></div>;
+  const isHomeroom = new URLSearchParams(window.location.search).get("role") === "wali-kelas";
+  return <div className="login-page"><div className="login-decoration login-circle-one" /><div className="login-decoration login-circle-two" /><div className="login-left"><Link href="/" className="brand login-brand"><span className="brand-mark"><BookOpen size={22} /></span><span><strong>Pustaka</strong> Cilik<small>Perpustakaan SD</small></span></Link><div className="login-message"><span className="section-kicker">Ruang khusus pustakawan</span><h1>Siap merawat<br /><em>cerita-cerita</em><br />kecil hari ini?</h1><p>Kelola koleksi buku Pustaka Cilik dengan mudah dari satu tempat.</p><div className="login-illustration"><span>📚</span><span>✨</span><span>🔑</span></div></div><div className="login-footer">© Pustaka Cilik · Mockup 2024</div></div><div className="login-right"><div className="login-card"><div className="login-card-heading"><span className="mobile-login-mark"><BookOpen size={20} /></span><h2>Masuk ke ruang admin</h2><p>Admin sekolah dan wali kelas dapat masuk dari sini.</p></div><div className="login-role-tabs"><Link className={!isHomeroom ? "active" : ""} href="/admin/login">Admin sekolah</Link><Link className={isHomeroom ? "active" : ""} href="/admin/login?role=wali-kelas">Wali kelas</Link></div><form onSubmit={(event) => { event.preventDefault(); navigate("/admin"); }}><label>Email atau nama pengguna<div className="text-field"><input type="text" defaultValue={isHomeroom ? "bu.rani@sekolah.id" : "nina@pustakacilik.id"} /></div></label><label>Kata sandi<div className="password-field"><input type={showPassword ? "text" : "password"} defaultValue="pustakacilik" /><button type="button" onClick={() => setShowPassword((value) => !value)}>{showPassword ? "Sembunyikan" : "Lihat"}</button></div></label><div className="login-options"><label className="check-label"><input type="checkbox" defaultChecked /> Ingat saya</label><Link href="/admin/lupa-password">Lupa password?</Link></div><button type="submit" className="button button-dark full-button"><LogIn size={17} /> Masuk ke dashboard</button></form><div className="demo-note"><Sparkles size={16} /><span><strong>Ini adalah mockup.</strong> Login dan reset password belum menyimpan data nyata.</span></div></div><Link href="/" className="back-public login-back"><ChevronLeft size={17} /> Kembali ke website publik</Link></div></div>;
 }
 
-export { HomePage, CollectionPage, BookDetailPage, AdminDashboard, AdminBooksPage, AdminBookForm, AdminLoginPage };
+export { HomePage, CollectionPage, BookDetailPage, AdminDashboard, AdminBooksPage, AdminBookForm, AdminLoginPage, AdminShell };
 export default HomePage;
