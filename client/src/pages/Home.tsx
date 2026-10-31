@@ -415,10 +415,10 @@ function AdminBooksPage() {
   const [toast, setToast] = useState("");
   const exportBooks = () => {
     const rows = [["Judul Buku", "Penulis", "Penerbit", "Jumlah Eksemplar", "Asal Buku", "Tahun Terbit"], ...books.map((book) => [book.title, book.author, book.publisher || "-", String(book.copies || 1), book.origin || "-", book.year])];
-    const csv = rows.map((row) => row.map((cell) => `"${cell.replaceAll("\"", "\"\"")}"`).join(",")).join("\n");
+    const csv = "\ufeff" + rows.map((row) => row.map((cell) => `"${String(cell).replaceAll("\"", "\"\"")}"`).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = "data-buku-pustaka-cilik.csv"; anchor.click(); URL.revokeObjectURL(url);
-    notify("Data buku berhasil dieksport dalam mode mockup.");
+    notify("Data buku berhasil dieksport sesuai format spreadsheet.");
   };
   const filtered = books.filter((book) => `${book.title} ${book.author}`.toLowerCase().includes(query.toLowerCase()) && (filter === "Semua status" || book.status === filter));
   const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(""), 2800); };
