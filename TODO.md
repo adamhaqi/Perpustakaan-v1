@@ -6,7 +6,8 @@
 - [x] Tombol di kanan atas website publik diberi label Masuk.
 - [x] Login menggunakan satu dropdown untuk memilih Administrator, Pustakawan, Guru, atau Murid.
 - [x] Setiap role dapat login dan diarahkan ke area sesuai perannya.
-- [x] Setelah login, Murid melihat tampilan publik Pustaka Cilik dengan menu Daftar pinjam buku dan Denda di header.
+- [x] Setelah login, Murid melihat tampilan publik Pustaka Cilik dengan menu Daftar pinjam buku dan Usul judul buku di header.
+- [x] Menu Denda terpisah dihapus; denda tampil di dalam daftar pinjam buku.
 
 ## Dashboard dan pengingat
 - [x] Dashboard Administrator menghilangkan tombol Tambah Buku.
@@ -24,17 +25,21 @@
 
 ## Peminjaman dan denda
 - [x] Tombol Catat Peminjaman dapat membuka dan menyimpan simulasi pencatatan peminjaman.
+- [x] Murid dapat memilih durasi pinjam 3, 7, atau 14 hari dari detail buku, lalu masuk ke daftar pinjaman publik.
+- [x] Murid dapat mengembalikan buku dari daftar pinjaman; tabel memuat tanggal pinjam, tanggal kembali, judul buku, denda, status, dan aksi.
 - [x] Peminjaman memiliki pengaturan denda berdasarkan keterlambatan pengembalian.
 
 ## Pengaturan akun dan informasi web
 - [x] Informasi Web menyediakan upload logo dan preview logo yang digunakan.
 - [x] Setiap akun dapat mengatur email dan password masing-masing.
 - [x] Administrator dapat mengatur email/password semua akun serta meresetnya ke default.
+- [x] Notifikasi mockup peminjaman, pengembalian, dan usul judul disimpan untuk diteruskan ke Administrator, Pustakawan, dan Guru.
 
 ## Fondasi mockup sebelumnya
 - [x] Empat role: Administrator, Pustakawan, Guru, dan Murid.
 - [x] Dashboard menggantikan Ringkasan pada sidebar role.
 - [x] Administrator/Pustakawan memiliki Peminjaman; Murid dapat meminjam dan mengusulkan buku; Guru dapat melihat aktivitas murid.
+- [x] Usul judul Murid menggunakan tampilan website publik, bukan layout Dashboard admin.
 - [x] Password Default hanya berada di Pengaturan Administrator; Import Data tidak tampil sebagai menu sidebar.
 - [x] Form buku memiliki DDC otomatis, kelas, penerbit, eksemplar, dan asal buku.
 - [x] Layout full-width dengan batas max-width dan margin yang rapi.

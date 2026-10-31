@@ -215,3 +215,26 @@ h1 em, h2 em { font-style: normal; color: var(--coral); }
 .ddc-category-list button.selected > span, .ddc-category-list button.selected small { color: var(--coral); }
 .books-toolbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 @media (max-width: 680px) { .books-toolbar-actions { width: 100%; margin-left: 0; }.books-toolbar-actions > * { flex: 1; justify-content: center; } }
+
+
+/* Portal publik Murid */
+.student-portal-page { max-width: 1180px; margin: 0 auto; padding: 64px 28px 96px; }
+.student-portal-heading { display: flex; align-items: end; justify-content: space-between; gap: 28px; margin-bottom: 32px; }
+.student-portal-heading h1 { margin: 8px 0 10px; font-size: clamp(2.2rem, 4vw, 3.8rem); }
+.student-portal-heading p { max-width: 580px; color: var(--muted); margin: 0; }
+.student-loans-panel { overflow: hidden; }
+.student-loans-panel .panel-heading { padding: 24px 28px; }
+.student-loan-table-wrap { overflow-x: auto; }
+.student-loan-table { width: 100%; min-width: 760px; border-collapse: collapse; }
+.student-loan-table th, .student-loan-table td { padding: 17px 24px; text-align: left; border-top: 1px solid var(--line); white-space: nowrap; }
+.student-loan-table th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; background: #fffaf7; }
+.student-loan-table td strong { white-space: normal; display: block; max-width: 260px; }
+.student-loan-note { display: flex; gap: 12px; align-items: center; margin-top: 18px; padding: 16px 20px; border-radius: 16px; background: var(--mint); color: var(--ink); }
+.student-loan-note svg { color: var(--coral); flex: 0 0 auto; }
+.student-loan-note span { font-size: .9rem; color: var(--muted); }
+.student-loan-note strong { color: var(--ink); }
+.student-loan-action { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.student-loan-action label { display: grid; gap: 7px; color: var(--muted); font-size: .8rem; font-weight: 700; }
+.student-loan-action select { min-width: 130px; }
+.student-loan-action small { width: 100%; color: var(--muted); font-size: .78rem; }
+@media (max-width: 720px) { .student-portal-page { padding: 42px 18px 72px; } .student-portal-heading { display: block; } .student-portal-heading .button { margin-top: 20px; } .student-loan-table th, .student-loan-table td { padding: 14px 16px; } }
