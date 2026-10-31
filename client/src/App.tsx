@@ -14,6 +14,7 @@ import {
   HomePage,
 } from "./pages/Home";
 import { AdminHelpPage, AdminMembersPage, AdminSettingsPage, ForgotPasswordPage } from "./pages/AdminExtra";
+import { BorrowingsPage, StudentSuggestionsPage, TeacherActivityPage } from "./pages/RolePages";
 
 function AppRoutes() {
   return (
@@ -22,6 +23,9 @@ function AppRoutes() {
       <Route path="/koleksi" component={CollectionPage} />
       <Route path="/buku/:id">{(params) => <BookDetailPage id={params.id} />}</Route>
       <Route path="/admin/login" component={AdminLoginPage} />
+      <Route path="/admin/peminjaman" component={BorrowingsPage} />
+      <Route path="/admin/aktivitas-murid" component={TeacherActivityPage} />
+      <Route path="/murid/usul-judul" component={StudentSuggestionsPage} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/admin/buku" component={AdminBooksPage} />
       <Route path="/admin/buku/tambah">{() => <AdminBookForm />}</Route>
