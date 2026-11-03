@@ -71,7 +71,8 @@ export const appRouter = router({
     login: publicProcedure.input(z.object({ role: roleSchema, identifier: z.string().trim().min(3).max(320), password: z.string().min(8).max(200) })).mutation(async ({ ctx, input }) => {
       const db = await dbOrThrow();
       const field = input.role === "murid" ? users.nisn : users.email;
-      const rows = await db.select().from(users).where(and(eq(field, input.identifier), eq(users.role, input.role))).limit(1);
+      const identifier = input.role === "murid" ? input.identifier : input.identifier.toLowerCase();
+      const rows = await db.select().from(users).where(and(eq(field, identifier), eq(users.role, input.role))).limit(1);
       const user = rows[0];
       if (!user || !verifyPassword(input.password, user.passwordHash)) throw new TRPCError({ code: "UNAUTHORIZED", message: "Identitas atau password tidak cocok." });
       await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, user.id));

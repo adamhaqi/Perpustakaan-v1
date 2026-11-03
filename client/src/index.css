@@ -290,3 +290,5 @@ button:disabled { cursor: wait; opacity: .62; }
 .oauth-note { display: flex; gap: 9px; align-items: flex-start; padding: 12px 13px; border: 1px solid #e8eee8; border-radius: 12px; background: #f7fbf8; color: #5f7168; font-size: 12px; line-height: 1.45; }
 .oauth-note svg { flex: 0 0 auto; color: #4ca07b; }
 .login-help-link { display: block; margin: 13px auto 0; color: var(--coral, #f36f5f); font-size: 12px; font-weight: 700; text-align: center; }
+.login-field-hint { display: block; margin-top: 6px; color: #9b9892; font-size: 10px; font-weight: 500; line-height: 1.4; }
+.login-card-heading .section-kicker { display: block; margin-bottom: 5px; }
