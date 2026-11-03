@@ -256,9 +256,17 @@ function Cover({ book, small = false }: { book: Book; small?: boolean }) {
 
 export function PublicShell({ children, studentMode = false }: { children: React.ReactNode; studentMode?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
+  const { user, logout } = useAuth();
   const isCollection = location === "/koleksi";
-  const activeStudent = studentMode || getRoleFromQuery() === "murid";
+  const activeStudent = studentMode || user?.role === "murid" || getRoleFromQuery() === "murid";
+  const handlePublicLogout = async () => {
+    try { await logout(); } finally {
+      window.localStorage.removeItem("pustaka-cilik-role");
+      setMenuOpen(false);
+      navigate("/");
+    }
+  };
 
   return (
     <div className="site-shell">
@@ -274,7 +282,7 @@ export function PublicShell({ children, studentMode = false }: { children: React
             <Link href="/" className={location === "/" ? "active" : ""} onClick={() => setMenuOpen(false)}>Beranda</Link>
             <Link href="/koleksi" className={isCollection ? "active" : ""} onClick={() => setMenuOpen(false)}>Jelajah Buku</Link>
             <a href="#tentang" onClick={() => setMenuOpen(false)}>Tentang Kami</a>
-            {activeStudent ? <><Link href="/admin/peminjaman?role=murid" onClick={() => setMenuOpen(false)}>Daftar pinjam buku</Link><Link href="/admin/login" className="admin-link" onClick={() => { window.localStorage.removeItem("pustaka-cilik-role"); setMenuOpen(false); }}><LogOut size={16} /> Keluar</Link></> : <Link href="/admin/login" className="admin-link" onClick={() => setMenuOpen(false)}><LogIn size={16} /> Masuk</Link>}
+            {activeStudent ? <><Link href="/admin/peminjaman?role=murid" onClick={() => setMenuOpen(false)}>Daftar pinjam buku</Link><button type="button" className="admin-link" onClick={() => void handlePublicLogout()}><LogOut size={16} /> Keluar</button></> : <Link href="/admin/login" className="admin-link" onClick={() => setMenuOpen(false)}><LogIn size={16} /> Masuk</Link>}
           </nav>
         </div>
       </header>
@@ -510,14 +518,22 @@ function AdminBookForm({ edit = false, bookId }: { edit?: boolean; bookId?: stri
 
 function AdminLoginPage() {
   const [, navigate] = useLocation();
-  const { user, loading, error } = useAuth();
+  const { user, loading } = useAuth();
+  const utils = trpc.useUtils();
   const queryRole = new URLSearchParams(window.location.search).get("role");
   const initialRole: UserRole = queryRole === "pustakawan" || queryRole === "guru" || queryRole === "murid" ? queryRole : "administrator";
   const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole);
-  useEffect(() => { if (user) navigate("/admin"); }, [user, navigate]);
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [formError, setFormError] = useState("");
+  const loginMutation = trpc.auth.login.useMutation({ onSuccess: ({ user: signedInUser }) => { utils.auth.me.setData(undefined, signedInUser); window.localStorage.setItem("pustaka-cilik-role", signedInUser.role); navigate(signedInUser.role === "murid" ? "/" : "/admin"); }, onError: (error) => setFormError(error.message) });
+  useEffect(() => { if (user) navigate(user.role === "murid" ? "/" : "/admin"); }, [user, navigate]);
   if (loading) return <div className="login-page"><div className="login-right"><div className="login-card"><span className="section-kicker">Ruang Pustaka Cilik</span><h2>Memeriksa sesi akun…</h2><p>Mohon tunggu sebentar.</p></div></div></div>;
-  const chooseRole = (value: string) => { const nextRole = value as UserRole; setSelectedRole(nextRole); navigate(`/admin/login?role=${nextRole}`); };
-  return <div className="login-page"><div className="login-decoration login-circle-one" /><div className="login-decoration login-circle-two" /><div className="login-left"><Link href="/" className="brand login-brand"><span className="brand-mark"><BookOpen size={22} /></span><span><strong>Pustaka</strong> Cilik<small>Perpustakaan SD</small></span></Link><div className="login-message"><span className="section-kicker">Ruang Pustaka Cilik</span><h1>Siap merawat<br /><em>cerita-cerita</em><br />kecil hari ini?</h1><p>Masuk sesuai peran untuk melihat ruang perpustakaan yang paling pas untukmu.</p><div className="login-illustration"><span>📚</span><span>✨</span><span>🔑</span></div></div><div className="login-footer">© Pustaka Cilik · Perpustakaan SD</div></div><div className="login-right"><div className="login-card"><div className="login-card-heading"><span className="mobile-login-mark"><BookOpen size={20} /></span><h2>Masuk ke ruang Pustaka Cilik</h2><p>Gunakan akun sekolah. Role resmi akan dibaca dan diverifikasi dari server.</p></div><label className="role-select-label">Konteks akun<select className="role-select" value={selectedRole} onChange={(event) => chooseRole(event.target.value)}><option value="administrator">Administrator</option><option value="pustakawan">Pustakawan</option><option value="guru">Guru</option><option value="murid">Murid</option></select></label><div className="oauth-note"><ShieldCheck size={18} /><span>Masuk aman melalui akun sekolah. Pilihan di atas hanya membantu menjelaskan ruang yang akan kamu lihat; hak akses tetap ditentukan oleh role akun di server.</span></div>{error && <div className="login-error">Sesi belum tersedia. Silakan coba masuk kembali.</div>}<button type="button" className="button button-dark full-button" onClick={() => startLogin()}><LogIn size={17} /> Masuk dengan akun sekolah</button><Link href="/admin/lupa-password" className="login-help-link">Lupa akses atau password?</Link><div className="demo-note"><Sparkles size={16} /><span><strong>Keamanan aktif.</strong> Tidak ada password demo yang disimpan di browser.</span></div></div><Link href="/" className="back-public login-back"><ChevronLeft size={17} /> Kembali ke website publik</Link></div></div>;
+  const chooseRole = (value: string) => { const nextRole = value as UserRole; setSelectedRole(nextRole); setIdentifier(""); navigate(`/admin/login?role=${nextRole}`); };
+  const submit = (event: React.FormEvent) => { event.preventDefault(); setFormError(""); loginMutation.mutate({ role: selectedRole, identifier: identifier.trim(), password }); };
+  const isStudent = selectedRole === "murid";
+  return <div className="login-page"><div className="login-decoration login-circle-one" /><div className="login-decoration login-circle-two" /><div className="login-left"><Link href="/" className="brand login-brand"><span className="brand-mark"><BookOpen size={22} /></span><span><strong>Pustaka</strong> Cilik<small>Perpustakaan SD</small></span></Link><div className="login-message"><span className="section-kicker">Ruang Pustaka Cilik</span><h1>Siap merawat<br /><em>cerita-cerita</em><br />kecil hari ini?</h1><p>Masuk sesuai peran untuk melihat ruang perpustakaan yang paling pas untukmu.</p><div className="login-illustration"><span>📚</span><span>✨</span><span>🔑</span></div></div><div className="login-footer">© Pustaka Cilik · Perpustakaan SD</div></div><div className="login-right"><div className="login-card"><div className="login-card-heading"><span className="mobile-login-mark"><BookOpen size={20} /></span><h2>Masuk ke ruang Pustaka Cilik</h2><p>{isStudent ? "Gunakan NISN dan password yang diberikan sekolah." : "Gunakan email sekolah dan password akunmu."}</p></div><form onSubmit={submit}><label className="role-select-label">Masuk sebagai<select className="role-select" value={selectedRole} onChange={(event) => chooseRole(event.target.value)}><option value="administrator">Administrator</option><option value="pustakawan">Pustakawan</option><option value="guru">Guru</option><option value="murid">Murid</option></select></label><label>{isStudent ? "NISN" : "Email sekolah"}<input required type={isStudent ? "text" : "email"} value={identifier} onChange={(event) => setIdentifier(event.target.value)} placeholder={isStudent ? "Masukkan NISN" : "nama@sekolah.id"} autoComplete="username" /></label><label>Password<input required type="password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Minimal 8 karakter" autoComplete="current-password" /></label><div className="oauth-note"><ShieldCheck size={18} /><span>Role dan izin selalu diverifikasi di server. Murid hanya mendapat akses katalog, peminjaman, pengembalian, dan usul buku.</span></div>{formError && <div className="login-error">{formError}</div>}<button type="submit" className="button button-dark full-button" disabled={loginMutation.isPending}><LogIn size={17} /> {loginMutation.isPending ? "Memeriksa…" : "Masuk"}</button></form><Link href="/admin/lupa-password" className="login-help-link">Lupa akses atau password?</Link></div><Link href="/" className="back-public login-back"><ChevronLeft size={17} /> Kembali ke website publik</Link></div></div>;
 }
+
 export { HomePage, CollectionPage, BookDetailPage, AdminDashboard, AdminBooksPage, AdminBookForm, AdminLoginPage };
 export default HomePage;

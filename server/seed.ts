@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
-import { bookCopies, books, fineSettings, permissions, webSettings } from "../drizzle/schema";
+import { bookCopies, books, fineSettings, permissions, users, webSettings } from "../drizzle/schema";
 import { getDb } from "./db";
+import { hashPassword } from "./_core/localAuth";
 
 const sampleBooks = [
   { title: "Petualangan Kiko di Hutan Pelangi", author: "Nadia Prameswari", publisher: "Bintang Kecil Press", publicationYear: 2024, ddcCode: "800", ddcLabel: "Sastra", classLevel: "Kelas 1–3", category: "Cerita & Dongeng", description: "Kiko si kelinci kecil belajar tentang keberanian dan menolong teman.", origin: "Pembelian", shelf: "A-03", copies: 12 },
@@ -25,6 +26,18 @@ async function main() {
   if (!settings[0]) await db.insert(webSettings).values({ singletonKey: "default" });
   const fines = await db.select({ id: fineSettings.id }).from(fineSettings).where(eq(fineSettings.singletonKey, "default")).limit(1);
   if (!fines[0]) await db.insert(fineSettings).values({ singletonKey: "default", amountPerDay: "2000.00" });
+
+  const initialPassword = process.env.SEED_DEFAULT_PASSWORD || "pustakacilik2024";
+  const initialAccounts = [
+    { openId: "local-administrator", name: "Administrator Sekolah", email: "admin@pustakacilik.id", role: "administrator" as const },
+    { openId: "local-pustakawan", name: "Pustakawan Sekolah", email: "pustakawan@pustakacilik.id", role: "pustakawan" as const },
+    { openId: "local-guru", name: "Guru Sekolah", email: "guru@sekolah.id", role: "guru" as const },
+    { openId: "local-murid", name: "Murid Contoh", nisn: "0000000001", role: "murid" as const },
+  ];
+  for (const account of initialAccounts) {
+    const existing = await db.select({ id: users.id }).from(users).where(eq(users.openId, account.openId)).limit(1);
+    if (!existing[0]) await db.insert(users).values({ ...account, passwordHash: hashPassword(initialPassword), passwordUpdatedAt: new Date(), loginMethod: "school" });
+  }
 
   const existingPermissions = await db.select({ id: permissions.id }).from(permissions).limit(1);
   if (!existingPermissions[0]) {

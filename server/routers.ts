@@ -20,6 +20,7 @@ import {
 import { getDb } from "./db";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
+import { clearLocalSession, createLocalSession, hashPassword, LOCAL_SESSION_COOKIE, setLocalSession, verifyPassword } from "./_core/localAuth";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 
@@ -66,10 +67,45 @@ async function notifyStaff(title: string, message: string, href: string, type: s
 export const appRouter = router({
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query(opts => opts.ctx.user ? { ...opts.ctx.user, passwordHash: null } : null),
+    login: publicProcedure.input(z.object({ role: roleSchema, identifier: z.string().trim().min(3).max(320), password: z.string().min(8).max(200) })).mutation(async ({ ctx, input }) => {
+      const db = await dbOrThrow();
+      const field = input.role === "murid" ? users.nisn : users.email;
+      const rows = await db.select().from(users).where(and(eq(field, input.identifier), eq(users.role, input.role))).limit(1);
+      const user = rows[0];
+      if (!user || !verifyPassword(input.password, user.passwordHash)) throw new TRPCError({ code: "UNAUTHORIZED", message: "Identitas atau password tidak cocok." });
+      await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, user.id));
+      setLocalSession(ctx.res, createLocalSession(user.id));
+      return { user: { ...user, passwordHash: null } } as const;
+    }),
+    changePassword: protectedProcedure.input(z.object({ currentPassword: z.string().min(8), newPassword: z.string().min(8).max(200) })).mutation(async ({ ctx, input }) => {
+      if (!verifyPassword(input.currentPassword, ctx.user.passwordHash)) throw new TRPCError({ code: "UNAUTHORIZED", message: "Password lama tidak cocok." });
+      const db = await dbOrThrow();
+      await db.update(users).set({ passwordHash: hashPassword(input.newPassword), passwordUpdatedAt: new Date() }).where(eq(users.id, ctx.user.id));
+      return { success: true } as const;
+    }),
+    resetPassword: protectedProcedure.input(z.object({ userId: z.number().int().positive(), newPassword: z.string().min(8).max(200) })).mutation(async ({ ctx, input }) => {
+      const db = await dbOrThrow();
+      const target = (await db.select({ role: users.role }).from(users).where(eq(users.id, input.userId)).limit(1))[0];
+      if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "Akun tidak ditemukan." });
+      if (ctx.user.role !== "administrator" && !(ctx.user.role === "pustakawan" && target.role === "murid") && ctx.user.id !== input.userId) throw new TRPCError({ code: "FORBIDDEN", message: "Anda tidak dapat mereset akun ini." });
+      await db.update(users).set({ passwordHash: hashPassword(input.newPassword), passwordUpdatedAt: new Date() }).where(eq(users.id, input.userId));
+      await writeAudit(ctx.user.id, "reset_password", "user", input.userId);
+      return { success: true } as const;
+    }),
+    setCredentials: protectedProcedure.input(z.object({ userId: z.number().int().positive(), email: z.string().email().optional().nullable(), nisn: z.string().trim().min(4).max(32).optional().nullable(), password: z.string().min(8).max(200).optional() })).mutation(async ({ ctx, input }) => {
+      const db = await dbOrThrow();
+      const target = (await db.select({ role: users.role }).from(users).where(eq(users.id, input.userId)).limit(1))[0];
+      if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "Akun tidak ditemukan." });
+      const allowed = ctx.user.id === input.userId || ctx.user.role === "administrator" || (ctx.user.role === "pustakawan" && target.role === "murid");
+      if (!allowed) throw new TRPCError({ code: "FORBIDDEN", message: "Anda tidak dapat mengatur credential akun ini." });
+      await db.update(users).set({ email: input.email ?? undefined, nisn: input.nisn ?? undefined, passwordHash: input.password ? hashPassword(input.password) : undefined, passwordUpdatedAt: input.password ? new Date() : undefined }).where(eq(users.id, input.userId));
+      return { success: true } as const;
+    }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
+      if (ctx.req.headers.cookie?.includes(`${LOCAL_SESSION_COOKIE}=`)) clearLocalSession(ctx.res);
       return { success: true } as const;
     }),
   }),

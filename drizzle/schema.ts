@@ -16,16 +16,20 @@ export type UserRole = (typeof userRoles)[number];
 
 export const users = mysqlTable("users", {
   id: int("id").autoincrement().primaryKey(),
-  openId: varchar("openId", { length: 64 }).notNull().unique(),
-  name: text("name"),
-  email: varchar("email", { length: 320 }),
-  loginMethod: varchar("loginMethod", { length: 64 }),
+	  openId: varchar("openId", { length: 64 }).notNull().unique(),
+	  name: text("name"),
+	  email: varchar("email", { length: 320 }),
+	  nisn: varchar("nisn", { length: 32 }),
+	  passwordHash: varchar("passwordHash", { length: 255 }),
+	  passwordUpdatedAt: timestamp("passwordUpdatedAt"),
+	  loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", userRoles).default("murid").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
 }, (table) => ({
-  emailIdx: index("users_email_idx").on(table.email),
+	  emailIdx: index("users_email_idx").on(table.email),
+	  nisnIdx: uniqueIndex("users_nisn_unique").on(table.nisn),
 }));
 
 export type User = typeof users.$inferSelect;
