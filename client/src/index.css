@@ -300,3 +300,7 @@ button:disabled { cursor: wait; opacity: .62; }
 .login-card form > label .login-field-hint { padding-left: 2px; }
 .login-card .oauth-note { margin-top: 5px; }
 @media (max-width: 680px) { .login-card { padding: 22px; border-radius: 20px; } }
+.login-card form { display: grid; gap: 15px; }
+.login-card form > label { margin-bottom: 0; }
+.login-card form .oauth-note { margin-top: 0; }
+.login-card form .full-button { margin-top: 2px; }

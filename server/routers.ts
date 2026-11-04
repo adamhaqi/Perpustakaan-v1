@@ -76,8 +76,9 @@ export const appRouter = router({
       const user = rows[0];
       if (!user || !verifyPassword(input.password, user.passwordHash)) throw new TRPCError({ code: "UNAUTHORIZED", message: "Identitas atau password tidak cocok." });
       await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, user.id));
-      setLocalSession(ctx.res, createLocalSession(user.id));
-      return { user: { ...user, passwordHash: null } } as const;
+      const sessionToken = createLocalSession(user.id);
+      setLocalSession(ctx.res, sessionToken);
+      return { user: { ...user, passwordHash: null }, sessionToken } as const;
     }),
     changePassword: protectedProcedure.input(z.object({ currentPassword: z.string().min(8), newPassword: z.string().min(8).max(200) })).mutation(async ({ ctx, input }) => {
       if (!verifyPassword(input.currentPassword, ctx.user.passwordHash)) throw new TRPCError({ code: "UNAUTHORIZED", message: "Password lama tidak cocok." });

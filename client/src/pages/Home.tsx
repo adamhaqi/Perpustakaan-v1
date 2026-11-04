@@ -526,7 +526,7 @@ function AdminLoginPage() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [formError, setFormError] = useState("");
-  const loginMutation = trpc.auth.login.useMutation({ onSuccess: ({ user: signedInUser }) => { utils.auth.me.setData(undefined, signedInUser); window.localStorage.setItem("pustaka-cilik-role", signedInUser.role); navigate(signedInUser.role === "murid" ? "/" : "/admin"); }, onError: (error) => setFormError(error.message) });
+  const loginMutation = trpc.auth.login.useMutation({ onSuccess: ({ user: signedInUser, sessionToken }) => { try { sessionStorage.setItem("pustaka-school-session", sessionToken); } catch {} utils.auth.me.setData(undefined, signedInUser); window.localStorage.setItem("pustaka-cilik-role", signedInUser.role); navigate(signedInUser.role === "murid" ? "/" : "/admin"); }, onError: (error) => setFormError(error.message) });
   useEffect(() => { if (user) navigate(user.role === "murid" ? "/" : "/admin"); }, [user, navigate]);
   if (loading) return <div className="login-page"><div className="login-right"><div className="login-card"><span className="section-kicker">Ruang Pustaka Cilik</span><h2>Memeriksa sesi akun…</h2><p>Mohon tunggu sebentar.</p></div></div></div>;
   const chooseRole = (value: string) => { const nextRole = value as UserRole; setSelectedRole(nextRole); setIdentifier(""); navigate(`/admin/login?role=${nextRole}`); };

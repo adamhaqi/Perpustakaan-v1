@@ -55,7 +55,9 @@ export function clearLocalSession(res: Response) {
 }
 
 export async function authenticateLocalRequest(req: Request): Promise<User | null> {
-  const userId = verifySession(parseCookie(req.headers.cookie ?? "")[LOCAL_SESSION_COOKIE]);
+  const headerToken = req.headers["x-pustaka-session"];
+  const sessionHeader = typeof headerToken === "string" ? headerToken : undefined;
+  const userId = verifySession(sessionHeader || parseCookie(req.headers.cookie ?? "")[LOCAL_SESSION_COOKIE]);
   if (!userId) return null;
   const db = await getDb();
   if (!db) return null;
