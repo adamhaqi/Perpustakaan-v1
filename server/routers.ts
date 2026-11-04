@@ -275,8 +275,11 @@ export const appRouter = router({
     }),
     record: protectedProcedure.input(z.object({ bookId: z.number().int().positive(), borrowerUserId: z.number().int().positive(), dueAt: z.coerce.date() })).mutation(async ({ ctx, input }) => {
       assertRole(ctx.user.role, ["administrator", "pustakawan"]);
+      if (input.dueAt <= new Date()) throw new TRPCError({ code: "BAD_REQUEST", message: "Tanggal pengembalian harus setelah hari ini." });
       const db = await dbOrThrow();
       const result = await db.transaction(async (tx) => {
+        const borrower = await tx.select({ id: users.id, role: users.role, active: members.active }).from(users).leftJoin(members, eq(members.userId, users.id)).where(eq(users.id, input.borrowerUserId)).limit(1);
+        if (!borrower[0] || borrower[0].role !== "murid" || borrower[0].active === false) throw new TRPCError({ code: "BAD_REQUEST", message: "Peminjam harus merupakan murid aktif." });
         const available = await tx.select().from(bookCopies).where(and(eq(bookCopies.bookId, input.bookId), eq(bookCopies.status, "tersedia"))).limit(1);
         if (!available[0]) throw new TRPCError({ code: "CONFLICT", message: "Tidak ada eksemplar tersedia." });
         const loanResult = await tx.insert(loans).values({ copyId: available[0].id, borrowerUserId: input.borrowerUserId, recordedByUserId: ctx.user.id, dueAt: input.dueAt });
@@ -296,12 +299,14 @@ export const appRouter = router({
       if (ctx.user.role === "murid" && loan.borrowerUserId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN", message: "Anda hanya dapat mengembalikan pinjaman sendiri." });
       assertRole(ctx.user.role, ["administrator", "pustakawan", "murid"]);
       const now = new Date();
+      if (!["dipinjam", "terlambat"].includes(loan.status)) throw new TRPCError({ code: "CONFLICT", message: "Peminjaman ini sudah selesai diproses." });
       const lateDays = Math.max(0, Math.ceil((now.getTime() - loan.dueAt.getTime()) / 86400000));
       const fineRows = await db.select().from(fineSettings).where(eq(fineSettings.singletonKey, "default")).limit(1);
       const finePerDay = Number(fineRows[0]?.amountPerDay ?? "2000");
       const fineAmount = lateDays * finePerDay;
       await db.transaction(async (tx) => {
-        await tx.update(loans).set({ returnedAt: now, returnedCondition: input.returnedCondition, status: input.returnedCondition === "hilang" ? "hilang" : "dikembalikan", fineAmount: fineAmount.toFixed(2) }).where(eq(loans.id, loan.id));
+        const loanUpdate = await tx.update(loans).set({ returnedAt: now, returnedCondition: input.returnedCondition, status: input.returnedCondition === "hilang" ? "hilang" : "dikembalikan", fineAmount: fineAmount.toFixed(2) }).where(and(eq(loans.id, loan.id), eq(loans.status, loan.status)));
+        if (Number(loanUpdate[0].affectedRows) !== 1) throw new TRPCError({ code: "CONFLICT", message: "Peminjaman baru saja diproses oleh pengguna lain." });
         await tx.update(bookCopies).set({ status: input.returnedCondition === "hilang" ? "hilang" : "tersedia", condition: input.returnedCondition }).where(eq(bookCopies.id, loan.copyId));
       });
       await notifyStaff("Buku dikembalikan", "Sebuah buku telah dikembalikan dan menunggu pemeriksaan.", "/admin/peminjaman", "loan_returned");
