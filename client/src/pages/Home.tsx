@@ -447,10 +447,10 @@ function BellDot() { return <span className="bell-dot"><span />⌁</span>; }
 
 function AdminDashboard() {
   const { user, loading } = useAuth({ redirectOnUnauthenticated: true, redirectPath: "/admin/login" });
+  const summaryQuery = trpc.dashboard.summary.useQuery(undefined, { enabled: Boolean(user && user.role !== "murid"), retry: false });
   if (loading || !user) return <div className="admin-auth-loading"><span className="brand-mark"><BookOpen size={22} /></span><p>Menyiapkan Dashboard…</p></div>;
   const role = user.role as UserRole;
   if (role === "murid") return <HomePage studentMode />;
-  const summaryQuery = trpc.dashboard.summary.useQuery(undefined, { retry: false });
   const summary = summaryQuery.data;
   const today = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   const greeting = `Halo, ${user.name?.split(" ")[0] || roleLabels[role]}!`;
