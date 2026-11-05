@@ -183,6 +183,7 @@ export const webSettings = mysqlTable("webSettings", {
   primaryColor: varchar("primaryColor", { length: 20 }).notNull().default("#F36F5F"),
   secondaryColor: varchar("secondaryColor", { length: 20 }).notNull().default("#DFF3EB"),
   fontFamily: varchar("fontFamily", { length: 120 }).notNull().default("Nunito + DM Sans"),
+  defaultPasswordHash: varchar("defaultPasswordHash", { length: 255 }),
   updatedByUserId: int("updatedByUserId").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

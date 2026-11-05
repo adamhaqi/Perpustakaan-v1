@@ -23,6 +23,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { clearLocalSession, createLocalSession, hashPassword, LOCAL_SESSION_COOKIE, setLocalSession, verifyPassword } from "./_core/localAuth";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { storagePut } from "./storage";
 
 const roleValues = ["administrator", "pustakawan", "guru", "murid"] as const;
 const roleSchema = z.enum(roleValues);
@@ -66,6 +67,18 @@ async function notifyStaff(title: string, message: string, href: string, type: s
 
 export const appRouter = router({
   system: systemRouter,
+  assets: router({
+    uploadLogo: protectedProcedure.input(z.object({ dataUrl: z.string().max(4_500_000), contentType: z.enum(["image/png", "image/jpeg", "image/svg+xml"]) })).mutation(async ({ ctx, input }) => {
+      assertRole(ctx.user.role, ["administrator"]);
+      const match = input.dataUrl.match(/^data:(image\/(?:png|jpeg|svg\+xml));base64,([A-Za-z0-9+/=]+)$/);
+      if (!match || match[1] !== input.contentType) throw new TRPCError({ code: "BAD_REQUEST", message: "Format logo tidak valid." });
+      const data = Buffer.from(match[2], "base64");
+      if (data.byteLength > 3 * 1024 * 1024) throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "Ukuran logo maksimal 3 MB." });
+      const uploaded = await storagePut(`pustaka-cilik/logo-${ctx.user.id}`, data, input.contentType);
+      await writeAudit(ctx.user.id, "upload", "asset", uploaded.key, { contentType: input.contentType, size: data.byteLength });
+      return uploaded;
+    }),
+  }),
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user ? { ...opts.ctx.user, passwordHash: null } : null),
     login: publicProcedure.input(z.object({ role: roleSchema, identifier: z.string().trim().min(3).max(320), password: z.string().min(8).max(200) })).mutation(async ({ ctx, input }) => {
@@ -86,12 +99,18 @@ export const appRouter = router({
       await db.update(users).set({ passwordHash: hashPassword(input.newPassword), passwordUpdatedAt: new Date() }).where(eq(users.id, ctx.user.id));
       return { success: true } as const;
     }),
-    resetPassword: protectedProcedure.input(z.object({ userId: z.number().int().positive(), newPassword: z.string().min(8).max(200) })).mutation(async ({ ctx, input }) => {
+    resetPassword: protectedProcedure.input(z.object({ userId: z.number().int().positive(), newPassword: z.string().min(8).max(200).optional() })).mutation(async ({ ctx, input }) => {
       const db = await dbOrThrow();
       const target = (await db.select({ role: users.role }).from(users).where(eq(users.id, input.userId)).limit(1))[0];
       if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "Akun tidak ditemukan." });
       if (ctx.user.role !== "administrator" && !(ctx.user.role === "pustakawan" && target.role === "murid") && ctx.user.id !== input.userId) throw new TRPCError({ code: "FORBIDDEN", message: "Anda tidak dapat mereset akun ini." });
-      await db.update(users).set({ passwordHash: hashPassword(input.newPassword), passwordUpdatedAt: new Date() }).where(eq(users.id, input.userId));
+      let passwordHash = input.newPassword ? hashPassword(input.newPassword) : undefined;
+      if (!passwordHash) {
+        const settings = await db.select({ defaultPasswordHash: webSettings.defaultPasswordHash }).from(webSettings).where(eq(webSettings.singletonKey, "default")).limit(1);
+        passwordHash = settings[0]?.defaultPasswordHash ?? undefined;
+      }
+      if (!passwordHash) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Password default belum diatur administrator." });
+      await db.update(users).set({ passwordHash, passwordUpdatedAt: new Date() }).where(eq(users.id, input.userId));
       await writeAudit(ctx.user.id, "reset_password", "user", input.userId);
       return { success: true } as const;
     }),
@@ -116,15 +135,18 @@ export const appRouter = router({
     get: publicProcedure.query(async () => {
       const db = await dbOrThrow();
       const rows = await db.select().from(webSettings).where(eq(webSettings.singletonKey, "default")).limit(1);
-      return rows[0] ?? { libraryName: "Pustaka Cilik", slogan: "Ruang kecil untuk mimpi-mimpi besar.", logoUrl: null, primaryColor: "#F36F5F", secondaryColor: "#DFF3EB", fontFamily: "Nunito + DM Sans" };
+      const row = rows[0];
+      return row ? { ...row, defaultPasswordHash: undefined, defaultPasswordSet: Boolean(row.defaultPasswordHash) } : { libraryName: "Pustaka Cilik", slogan: "Ruang kecil untuk mimpi-mimpi besar.", logoUrl: null, primaryColor: "#F36F5F", secondaryColor: "#DFF3EB", fontFamily: "Nunito + DM Sans", defaultPasswordSet: false };
     }),
-    update: protectedProcedure.input(z.object({ libraryName: z.string().trim().min(1).max(180), slogan: z.string().trim().min(1).max(255), logoUrl: z.string().url().max(1024).optional().nullable(), primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/), secondaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/), fontFamily: z.string().trim().min(1).max(120) })).mutation(async ({ ctx, input }) => {
+    update: protectedProcedure.input(z.object({ libraryName: z.string().trim().min(1).max(180), slogan: z.string().trim().min(1).max(255), logoUrl: z.string().url().max(1024).optional().nullable(), primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/), secondaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/), fontFamily: z.string().trim().min(1).max(120), defaultPassword: z.string().min(8).max(200).optional() })).mutation(async ({ ctx, input }) => {
       assertRole(ctx.user.role, ["administrator"]);
       const db = await dbOrThrow();
+      const { defaultPassword, ...settingsInput } = input;
+      const values = { ...settingsInput, ...(defaultPassword ? { defaultPasswordHash: hashPassword(defaultPassword) } : {}), updatedByUserId: ctx.user.id };
       const existing = await db.select({ id: webSettings.id }).from(webSettings).where(eq(webSettings.singletonKey, "default")).limit(1);
-      if (existing[0]) await db.update(webSettings).set({ ...input, updatedByUserId: ctx.user.id }).where(eq(webSettings.id, existing[0].id));
-      else await db.insert(webSettings).values({ ...input, singletonKey: "default", updatedByUserId: ctx.user.id });
-      await writeAudit(ctx.user.id, "update", "webSettings", existing[0]?.id ?? "default", input);
+      if (existing[0]) await db.update(webSettings).set(values).where(eq(webSettings.id, existing[0].id));
+      else await db.insert(webSettings).values({ ...values, singletonKey: "default" });
+      await writeAudit(ctx.user.id, "update", "webSettings", existing[0]?.id ?? "default", { ...settingsInput, defaultPasswordChanged: Boolean(defaultPassword) });
       return { success: true } as const;
     }),
     fineRule: protectedProcedure.query(async ({ ctx }) => {

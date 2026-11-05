@@ -1,0 +1,1 @@
+ALTER TABLE `webSettings` ADD `defaultPasswordHash` varchar(255);
