@@ -258,6 +258,8 @@ export function PublicShell({ children, studentMode = false }: { children: React
   const [menuOpen, setMenuOpen] = useState(false);
   const [location, navigate] = useLocation();
   const { user, logout } = useAuth();
+  const settingsQuery = trpc.settings.get.useQuery(undefined, { retry: false });
+  const settings = settingsQuery.data;
   const isCollection = location === "/koleksi";
   const activeStudent = studentMode || user?.role === "murid" || getRoleFromQuery() === "murid";
   const handlePublicLogout = async () => {
@@ -269,7 +271,7 @@ export function PublicShell({ children, studentMode = false }: { children: React
   };
 
   return (
-    <div className="site-shell">
+    <div className="site-shell" style={settings ? ({ "--brand-primary": settings.primaryColor, "--brand-secondary": settings.secondaryColor } as React.CSSProperties) : undefined}>
       <div className="announcement"><Sparkles size={15} /> Hai, Sahabat Buku! Yuk temukan cerita favoritmu hari ini <span>✦</span></div>
       <header className="public-header">
         <div className="header-inner">

@@ -304,3 +304,7 @@ button:disabled { cursor: wait; opacity: .62; }
 .login-card form > label { margin-bottom: 0; }
 .login-card form .oauth-note { margin-top: 0; }
 .login-card form .full-button { margin-top: 2px; }
+
+.site-shell { --brand-primary: #F36F5F; --brand-secondary: #DFF3EB; }
+.site-shell .button-coral, .site-shell .admin-link:hover { background-color: var(--brand-primary); }
+.site-shell .announcement { background-color: var(--brand-secondary); }

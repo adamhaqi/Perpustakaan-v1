@@ -93,6 +93,15 @@ export const appRouter = router({
       setLocalSession(ctx.res, sessionToken);
       return { user: { ...user, passwordHash: null }, sessionToken } as const;
     }),
+    requestPasswordReset: publicProcedure.input(z.object({ role: roleSchema, identifier: z.string().trim().min(3).max(320) })).mutation(async ({ input }) => {
+      const db = await dbOrThrow();
+      const field = input.role === "murid" ? users.nisn : users.email;
+      const identifier = input.role === "murid" ? input.identifier : input.identifier.toLowerCase();
+      const target = await db.select({ id: users.id, name: users.name }).from(users).where(and(eq(field, identifier), eq(users.role, input.role))).limit(1);
+      const staff = await db.select({ id: users.id }).from(users).where(inArray(users.role, ["administrator", "pustakawan"]));
+      if (target[0] && staff.length) await db.insert(notifications).values(staff.map((recipient) => ({ recipientUserId: recipient.id, type: "password_reset_request", title: "Permintaan reset password", message: `${target[0].name ?? "Anggota"} meminta bantuan reset password.`, href: "/admin/pengaturan?tab=accounts" })));
+      return { success: true } as const;
+    }),
     changePassword: protectedProcedure.input(z.object({ currentPassword: z.string().min(8), newPassword: z.string().min(8).max(200) })).mutation(async ({ ctx, input }) => {
       if (!verifyPassword(input.currentPassword, ctx.user.passwordHash)) throw new TRPCError({ code: "UNAUTHORIZED", message: "Password lama tidak cocok." });
       const db = await dbOrThrow();
