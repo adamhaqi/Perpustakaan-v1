@@ -308,3 +308,9 @@ button:disabled { cursor: wait; opacity: .62; }
 .site-shell { --brand-primary: #F36F5F; --brand-secondary: #DFF3EB; }
 .site-shell .button-coral, .site-shell .admin-link:hover { background-color: var(--brand-primary); }
 .site-shell .announcement { background-color: var(--brand-secondary); }
+.member-modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(38, 31, 43, .38); }
+.member-modal { width: min(520px, 100%); display: grid; gap: 14px; padding: 22px; box-shadow: 0 24px 70px rgba(53, 35, 46, .2); }
+.member-modal label { display: grid; gap: 6px; color: var(--muted); font: 800 11px 'Nunito'; }
+.member-modal input, .member-modal select { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: 600 13px 'Nunito'; }
+.member-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+@media (max-width: 560px) { .member-modal { padding: 18px; } .member-modal-actions { flex-direction: column-reverse; } .member-modal-actions button { width: 100%; } }

@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -52,6 +53,13 @@ function assertRole(role: UserRole, allowed: UserRole[]) {
   if (!allowed.includes(role)) throw new TRPCError({ code: "FORBIDDEN", message: "Anda tidak memiliki hak akses untuk aksi ini." });
 }
 
+async function assertPermission(ctx: { user: { id: number; role: UserRole } }, permission: string, fallbackRoles: UserRole[]) {
+  assertRole(ctx.user.role, fallbackRoles);
+  const db = await dbOrThrow();
+  const rows = await db.select({ id: permissions.id }).from(permissions).where(and(eq(permissions.role, ctx.user.role), eq(permissions.permission, permission))).limit(1);
+  if (!rows[0]) throw new TRPCError({ code: "FORBIDDEN", message: "Permission akun ini belum mengizinkan aksi tersebut." });
+}
+
 async function writeAudit(actorUserId: number, action: string, entityType: string, entityId: number | string | null, payload?: unknown) {
   const db = await dbOrThrow();
   await db.insert(auditLogs).values({ actorUserId, action, entityType, entityId: entityId == null ? null : String(entityId), payload: payload ? JSON.stringify(payload) : null });
@@ -69,7 +77,7 @@ export const appRouter = router({
   system: systemRouter,
   assets: router({
     uploadLogo: protectedProcedure.input(z.object({ dataUrl: z.string().max(4_500_000), contentType: z.enum(["image/png", "image/jpeg", "image/svg+xml"]) })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator"]);
+      await assertPermission(ctx, "manage_settings", ["administrator"]);
       const match = input.dataUrl.match(/^data:(image\/(?:png|jpeg|svg\+xml));base64,([A-Za-z0-9+/=]+)$/);
       if (!match || match[1] !== input.contentType) throw new TRPCError({ code: "BAD_REQUEST", message: "Format logo tidak valid." });
       const data = Buffer.from(match[2], "base64");
@@ -148,7 +156,7 @@ export const appRouter = router({
       return row ? { ...row, defaultPasswordHash: undefined, defaultPasswordSet: Boolean(row.defaultPasswordHash) } : { libraryName: "Pustaka Cilik", slogan: "Ruang kecil untuk mimpi-mimpi besar.", logoUrl: null, primaryColor: "#F36F5F", secondaryColor: "#DFF3EB", fontFamily: "Nunito + DM Sans", defaultPasswordSet: false };
     }),
     update: protectedProcedure.input(z.object({ libraryName: z.string().trim().min(1).max(180), slogan: z.string().trim().min(1).max(255), logoUrl: z.string().url().max(1024).optional().nullable(), primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/), secondaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/), fontFamily: z.string().trim().min(1).max(120), defaultPassword: z.string().min(8).max(200).optional() })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator"]);
+      await assertPermission(ctx, "manage_settings", ["administrator"]);
       const db = await dbOrThrow();
       const { defaultPassword, ...settingsInput } = input;
       const values = { ...settingsInput, ...(defaultPassword ? { defaultPasswordHash: hashPassword(defaultPassword) } : {}), updatedByUserId: ctx.user.id };
@@ -159,13 +167,13 @@ export const appRouter = router({
       return { success: true } as const;
     }),
     fineRule: protectedProcedure.query(async ({ ctx }) => {
-      assertRole(ctx.user.role, ["administrator", "pustakawan"]);
+      await assertPermission(ctx, "manage_loans", ["administrator", "pustakawan"]);
       const db = await dbOrThrow();
       const rows = await db.select().from(fineSettings).where(eq(fineSettings.singletonKey, "default")).limit(1);
       return rows[0] ?? { amountPerDay: "2000.00" };
     }),
     updateFineRule: protectedProcedure.input(z.object({ amountPerDay: z.number().min(0).max(1000000) })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator", "pustakawan"]);
+      await assertPermission(ctx, "manage_loans", ["administrator", "pustakawan"]);
       const db = await dbOrThrow();
       const existing = await db.select({ id: fineSettings.id }).from(fineSettings).where(eq(fineSettings.singletonKey, "default")).limit(1);
       const amountPerDay = input.amountPerDay.toFixed(2);
@@ -209,7 +217,7 @@ export const appRouter = router({
       return { book: rows[0].book, copies: rows.flatMap((row) => row.copy ? [row.copy] : []) };
     }),
     create: protectedProcedure.input(bookInput.extend({ copies: z.number().int().min(0).max(10000).default(0), shelf: z.string().trim().max(80).optional().nullable(), inventoryPrefix: z.string().trim().max(30).default("PC") })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator", "pustakawan"]);
+      await assertPermission(ctx, "manage_books", ["administrator", "pustakawan"]);
       const db = await dbOrThrow();
       const { copies, shelf, inventoryPrefix, ...bookValues } = input;
       const result = await db.insert(books).values({ ...bookValues, createdBy: ctx.user.id });
@@ -219,14 +227,14 @@ export const appRouter = router({
       return { id: bookId };
     }),
     update: protectedProcedure.input(z.object({ id: z.number().int().positive(), data: bookInput.partial().extend({ archived: z.boolean().optional() }), })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator", "pustakawan"]);
+      await assertPermission(ctx, "manage_books", ["administrator", "pustakawan"]);
       const db = await dbOrThrow();
       await db.update(books).set(input.data).where(eq(books.id, input.id));
       await writeAudit(ctx.user.id, "update", "book", input.id, input.data);
       return { success: true } as const;
     }),
     archive: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator", "pustakawan"]);
+      await assertPermission(ctx, "manage_books", ["administrator", "pustakawan"]);
       const db = await dbOrThrow();
       await db.update(books).set({ archived: true }).where(eq(books.id, input.id));
       await writeAudit(ctx.user.id, "archive", "book", input.id);
@@ -235,6 +243,22 @@ export const appRouter = router({
   }),
 
   users: router({
+    create: protectedProcedure.input(z.object({ name: z.string().trim().min(1).max(180), role: z.enum(["pustakawan", "guru", "murid"]), email: z.string().email().optional().nullable(), nisn: z.string().trim().min(4).max(32).optional().nullable(), password: z.string().min(8).max(200), memberNumber: z.string().trim().max(80).optional().nullable(), classId: z.number().int().positive().optional().nullable(), subject: z.string().trim().max(120).optional().nullable() })).mutation(async ({ ctx, input }) => {
+      await assertPermission(ctx, "manage_members", ["administrator", "pustakawan"]);
+      if (input.role === "murid" && !input.nisn) throw new TRPCError({ code: "BAD_REQUEST", message: "NISN wajib diisi untuk akun Murid." });
+      if (input.role !== "murid" && !input.email) throw new TRPCError({ code: "BAD_REQUEST", message: "Email Pengguna wajib diisi untuk akun staf." });
+      const db = await dbOrThrow();
+      const duplicate = await db.select({ id: users.id }).from(users).where(input.role === "murid" ? eq(users.nisn, input.nisn!) : eq(users.email, input.email!.toLowerCase())).limit(1);
+      if (duplicate[0]) throw new TRPCError({ code: "CONFLICT", message: "Email atau NISN sudah digunakan." });
+      const userId = await db.transaction(async (tx) => {
+        const created = await tx.insert(users).values({ openId: `school-${randomUUID()}`, name: input.name, role: input.role, email: input.email?.toLowerCase() ?? null, nisn: input.nisn ?? null, passwordHash: hashPassword(input.password), passwordUpdatedAt: new Date(), loginMethod: "school" });
+        const id = Number(created[0].insertId);
+        if (input.role !== "pustakawan") await tx.insert(members).values({ userId: id, memberRole: input.role === "guru" ? "guru" : "murid", memberNumber: input.memberNumber ?? null, classId: input.classId ?? null, subject: input.subject ?? null });
+        return id;
+      });
+      await writeAudit(ctx.user.id, "create", "user", userId, { role: input.role });
+      return { success: true, userId } as const;
+    }),
     list: protectedProcedure.input(z.object({ search: z.string().trim().max(120).optional(), role: roleSchema.optional() }).optional()).query(async ({ ctx, input }) => {
       assertRole(ctx.user.role, ["administrator", "pustakawan", "guru"]);
       const db = await dbOrThrow();
@@ -247,7 +271,7 @@ export const appRouter = router({
       return db.select({ user: users, member: members, class: classes }).from(users).leftJoin(members, eq(members.userId, users.id)).leftJoin(classes, eq(classes.id, members.classId)).where(filters.length ? and(...filters) : undefined).orderBy(asc(users.name));
     }),
     updateRole: protectedProcedure.input(z.object({ userId: z.number().int().positive(), role: roleSchema })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator"]);
+      await assertPermission(ctx, "manage_members", ["administrator"]);
       const db = await dbOrThrow();
       await db.update(users).set({ role: input.role }).where(eq(users.id, input.userId));
       await writeAudit(ctx.user.id, "update_role", "user", input.userId, { role: input.role });
@@ -262,7 +286,7 @@ export const appRouter = router({
       return db.select().from(classes).orderBy(asc(classes.name));
     }),
     update: protectedProcedure.input(z.object({ userId: z.number().int().positive(), memberNumber: z.string().trim().max(80).optional().nullable(), classId: z.number().int().positive().optional().nullable(), subject: z.string().trim().max(120).optional().nullable(), active: z.boolean().optional() })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator", "pustakawan"]);
+      await assertPermission(ctx, "manage_members", ["administrator", "pustakawan"]);
       const db = await dbOrThrow();
       await db.update(members).set({ memberNumber: input.memberNumber, classId: input.classId, subject: input.subject, active: input.active }).where(eq(members.userId, input.userId));
       await writeAudit(ctx.user.id, "update", "member", input.userId, input);
@@ -287,7 +311,7 @@ export const appRouter = router({
       return db.select({ loan: loans, book: books, copy: bookCopies, borrower: users }).from(loans).innerJoin(bookCopies, eq(bookCopies.id, loans.copyId)).innerJoin(books, eq(books.id, bookCopies.bookId)).innerJoin(users, eq(users.id, loans.borrowerUserId)).where(filters.length ? and(...filters) : undefined).orderBy(desc(loans.borrowedAt));
     }),
     borrow: protectedProcedure.input(z.object({ bookId: z.number().int().positive(), days: z.union([z.literal(3), z.literal(7), z.literal(14)]) })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["murid"]);
+      await assertPermission(ctx, "borrow_books", ["murid"]);
       const db = await dbOrThrow();
       const borrowedAt = new Date();
       const dueAt = new Date(borrowedAt.getTime() + input.days * 24 * 60 * 60 * 1000);
@@ -305,7 +329,7 @@ export const appRouter = router({
       return { success: true, id: Number(result[0].insertId), dueAt };
     }),
     record: protectedProcedure.input(z.object({ bookId: z.number().int().positive(), borrowerUserId: z.number().int().positive(), dueAt: z.coerce.date() })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator", "pustakawan"]);
+      await assertPermission(ctx, "manage_loans", ["administrator", "pustakawan"]);
       if (input.dueAt <= new Date()) throw new TRPCError({ code: "BAD_REQUEST", message: "Tanggal pengembalian harus setelah hari ini." });
       const db = await dbOrThrow();
       const result = await db.transaction(async (tx) => {
@@ -328,7 +352,8 @@ export const appRouter = router({
       const loan = current[0];
       if (!loan) throw new TRPCError({ code: "NOT_FOUND", message: "Peminjaman tidak ditemukan." });
       if (ctx.user.role === "murid" && loan.borrowerUserId !== ctx.user.id) throw new TRPCError({ code: "FORBIDDEN", message: "Anda hanya dapat mengembalikan pinjaman sendiri." });
-      assertRole(ctx.user.role, ["administrator", "pustakawan", "murid"]);
+      if (ctx.user.role === "murid") await assertPermission(ctx, "return_own_books", ["murid"]);
+      else await assertPermission(ctx, "manage_loans", ["administrator", "pustakawan"]);
       const now = new Date();
       if (!["dipinjam", "terlambat"].includes(loan.status)) throw new TRPCError({ code: "CONFLICT", message: "Peminjaman ini sudah selesai diproses." });
       const lateDays = Math.max(0, Math.ceil((now.getTime() - loan.dueAt.getTime()) / 86400000));
@@ -345,7 +370,7 @@ export const appRouter = router({
       return { success: true, fineAmount };
     }),
     payFine: protectedProcedure.input(z.object({ loanId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator", "pustakawan"]);
+      await assertPermission(ctx, "manage_loans", ["administrator", "pustakawan"]);
       const db = await dbOrThrow();
       await db.update(loans).set({ finePaid: true }).where(eq(loans.id, input.loanId));
       await writeAudit(ctx.user.id, "pay_fine", "loan", input.loanId);
@@ -369,7 +394,7 @@ export const appRouter = router({
       return rows;
     }),
     record: protectedProcedure.input(z.object({ visitorUserId: z.number().int().positive().optional().nullable(), visitorName: z.string().trim().min(1).max(180), visitorRole: z.string().trim().max(80).optional().nullable(), classLabel: z.string().trim().max(80).optional().nullable(), purpose: z.string().trim().min(1).max(120) })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator", "pustakawan"]);
+      await assertPermission(ctx, "manage_visits", ["administrator", "pustakawan"]);
       const db = await dbOrThrow();
       if (input.visitorUserId) {
         const active = await db.select({ id: visits.id }).from(visits).where(and(eq(visits.visitorUserId, input.visitorUserId), isNull(visits.checkOutAt))).limit(1);
@@ -380,7 +405,7 @@ export const appRouter = router({
       return { success: true, id: Number(result[0].insertId) };
     }),
     checkOut: protectedProcedure.input(z.object({ visitId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator", "pustakawan"]);
+      await assertPermission(ctx, "manage_visits", ["administrator", "pustakawan"]);
       const db = await dbOrThrow();
       const updateResult = await db.update(visits).set({ checkOutAt: new Date() }).where(and(eq(visits.id, input.visitId), isNull(visits.checkOutAt)));
       if (Number(updateResult[0].affectedRows) !== 1) throw new TRPCError({ code: "CONFLICT", message: "Kunjungan sudah selesai atau tidak ditemukan." });
@@ -395,12 +420,12 @@ export const appRouter = router({
       return db.select().from(suggestions).where(eq(suggestions.proposerUserId, ctx.user.id)).orderBy(desc(suggestions.createdAt));
     }),
     list: protectedProcedure.query(async ({ ctx }) => {
-      assertRole(ctx.user.role, ["administrator", "pustakawan"]);
+      await assertPermission(ctx, "manage_suggestions", ["administrator", "pustakawan"]);
       const db = await dbOrThrow();
       return db.select({ suggestion: suggestions, proposer: users }).from(suggestions).innerJoin(users, eq(users.id, suggestions.proposerUserId)).orderBy(desc(suggestions.createdAt));
     }),
     create: protectedProcedure.input(z.object({ title: z.string().trim().min(2).max(255), reason: z.string().trim().max(2000).optional() })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["murid"]);
+      await assertPermission(ctx, "create_suggestions", ["murid"]);
       const db = await dbOrThrow();
       const result = await db.insert(suggestions).values({ proposerUserId: ctx.user.id, ...input });
       await notifyStaff("Usul judul buku baru", `${ctx.user.name ?? "Murid"} mengusulkan judul buku baru.`, "/admin/usulan", "suggestion_created");
@@ -408,7 +433,7 @@ export const appRouter = router({
       return { success: true, id: Number(result[0].insertId) };
     }),
     review: protectedProcedure.input(z.object({ id: z.number().int().positive(), status: z.enum(["ditinjau", "disetujui", "ditolak", "dibeli"]), reviewNote: z.string().trim().max(2000).optional() })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator", "pustakawan"]);
+      await assertPermission(ctx, "manage_suggestions", ["administrator", "pustakawan"]);
       const db = await dbOrThrow();
       await db.update(suggestions).set({ status: input.status, reviewNote: input.reviewNote, reviewedByUserId: ctx.user.id, reviewedAt: new Date() }).where(eq(suggestions.id, input.id));
       await writeAudit(ctx.user.id, "review", "suggestion", input.id, input);
@@ -430,12 +455,12 @@ export const appRouter = router({
 
   permissions: router({
     list: protectedProcedure.query(async ({ ctx }) => {
-      assertRole(ctx.user.role, ["administrator"]);
+      await assertPermission(ctx, "manage_permissions", ["administrator"]);
       const db = await dbOrThrow();
       return db.select().from(permissions).orderBy(asc(permissions.role), asc(permissions.permission));
     }),
     replace: protectedProcedure.input(z.object({ role: roleSchema, permissions: z.array(z.string().trim().min(1).max(120)).max(100) })).mutation(async ({ ctx, input }) => {
-      assertRole(ctx.user.role, ["administrator"]);
+      await assertPermission(ctx, "manage_permissions", ["administrator"]);
       const db = await dbOrThrow();
       await db.delete(permissions).where(eq(permissions.role, input.role));
       if (input.permissions.length) await db.insert(permissions).values(input.permissions.map((permission) => ({ role: input.role, permission })));
